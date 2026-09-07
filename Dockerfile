@@ -1,4 +1,4 @@
-﻿# Dockerfile optimisé et sécurisé pour Salma Achats
+# Dockerfile optimisé et sécurisé pour Salma Achats
 FROM node:20-alpine AS runner
 
 WORKDIR /app
@@ -10,7 +10,7 @@ COPY package*.json ./
 
 RUN npm ci --only=production --ignore-scripts && npm cache clean --force
 
-COPY server.js ./
+COPY server.js r2Storage.js ./
 COPY public/ ./public/
 
 RUN mkdir -p /app/data && chown -R node:node /app
