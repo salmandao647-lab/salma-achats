@@ -2018,7 +2018,72 @@ function ouvrirModalProfileSettings() {
   if (icon) icon.textContent = (currentUser === 'Salma') ? '👤' : '🏪';
   if (topicDisplay) topicDisplay.textContent = getTopicActuel();
 
+  chargerStatutR2();
+
   if (overlay) overlay.classList.add('active');
+}
+
+async function chargerStatutR2() {
+  const badge = document.getElementById('r2StatusBadge');
+  const detailsEl = document.getElementById('r2DetailsText');
+  if (!badge) return;
+  try {
+    const res = await fetch('/api/r2/status');
+    const data = await res.json();
+    if (data.fallbackVpsActif) {
+      badge.textContent = '🛡️ Secours VPS Actif';
+      badge.style.background = '#fef3c7';
+      badge.style.color = '#b45309';
+      if (detailsEl) {
+        detailsEl.textContent = `Cloudflare R2 temporairement injoignable. Sauvegarde locale active sur le VPS (${data.nbBackupsLocaux || 0} instantané(s) de secours créés).`;
+      }
+    } else if (data.status === 'synced') {
+      badge.textContent = '✓ Cloud R2 + VPS';
+      badge.style.background = '#dcfce7';
+      badge.style.color = '#15803d';
+      if (detailsEl) {
+        detailsEl.textContent = `Données répliquées sur Cloudflare R2 (${data.bucket}) et sécurisées sur le disque du VPS.`;
+      }
+    } else if (data.status === 'syncing') {
+      badge.textContent = '⏳ En cours...';
+      badge.style.background = '#fef3c7';
+      badge.style.color = '#b45309';
+    } else {
+      badge.textContent = '🛡️ Secours VPS Actif';
+      badge.style.background = '#e0e7ff';
+      badge.style.color = '#4338ca';
+      if (detailsEl) {
+        detailsEl.textContent = `Stockage sécurisé sur le VPS. En attente d'activation Cloudflare R2.`;
+      }
+    }
+  } catch (e) {
+    badge.textContent = '💾 Stockage local VPS';
+  }
+}
+
+async function synchroniserR2Manuel() {
+  const badge = document.getElementById('r2StatusBadge');
+  if (badge) {
+    badge.textContent = '⏳ Synchro...';
+    badge.style.background = '#fef3c7';
+    badge.style.color = '#b45309';
+  }
+  declencherRetourHaptiqueEtSonore('tap');
+  showToast('☁️ Synchronisation vers Cloudflare R2...');
+  try {
+    const res = await fetch('/api/r2/sync', { method: 'POST' });
+    const data = await res.json();
+    if (data.success) {
+      showToast('🎉 Données synchronisées avec succès sur Cloudflare R2 !');
+      declencherRetourHaptiqueEtSonore('solde');
+    } else {
+      showToast('ℹ️ Sauvegarde locale intacte. R2 en attente d\'activation.');
+    }
+  } catch (err) {
+    showToast('Erreur connexion');
+  } finally {
+    chargerStatutR2();
+  }
 }
 
 function fermerModalProfileSettings() {

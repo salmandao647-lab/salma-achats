@@ -170,6 +170,17 @@ async function runTests() {
   assert.strictEqual(resTestPush.body.succes, true);
   console.log('✓ Test 5f réussi (Notification de test mobile envoyée avec succès) !');
 
+  // Test 5g: Endpoint Cloudflare R2 Statut & Secours Local VPS
+  console.log('Test 5g: Vérification du module Cloudflare R2 & Secours Local VPS (/api/r2/status)...');
+  const resR2Status = await request('GET', '/api/r2/status');
+  assert.strictEqual(resR2Status.status, 200);
+  assert.strictEqual(resR2Status.body.configured, true);
+  assert.strictEqual(resR2Status.body.bucket, 'salma-achats');
+  assert.ok(typeof resR2Status.body.fallbackVpsActif === 'boolean');
+  assert.ok(typeof resR2Status.body.nbBackupsLocaux === 'number');
+  assert.ok(Array.isArray(resR2Status.body.filesTracked));
+  console.log('✓ Test 5g réussi (Cloudflare R2 + Secours Local VPS opérationnels) !');
+
   // Test 6: Modification du code PIN
   console.log('Test 6: Modification du code PIN...');
   const resChangePin = await request('POST', '/api/auth/change-pin', {

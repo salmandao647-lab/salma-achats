@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const url = require('url');
 const os = require('os');
+const r2Storage = require('./r2Storage');
 
 const PORT = process.env.PORT || 3000;
 const DATA_DIR = path.join(__dirname, 'data');
@@ -72,6 +73,7 @@ function lireAchats() {
 
 function sauvegarderAchats(achats) {
   ecrireFichierJsonAtomique(DATA_FILE, achats);
+  r2Storage.declencherSynchroR2(DATA_DIR);
 }
 
 function lireListes() {
@@ -80,6 +82,7 @@ function lireListes() {
 
 function sauvegarderListes(listes) {
   ecrireFichierJsonAtomique(LISTES_FILE, listes);
+  r2Storage.declencherSynchroR2(DATA_DIR);
 }
 
 function lireConfig() {
@@ -93,6 +96,7 @@ function lireConfig() {
 
 function sauvegarderConfig(cfg) {
   ecrireFichierJsonAtomique(CONFIG_FILE, cfg);
+  r2Storage.declencherSynchroR2(DATA_DIR);
 }
 
 // -----------------------------------------------------------------
@@ -119,6 +123,7 @@ function lireSubscriptions() {
 
 function sauvegarderSubscriptions(subs) {
   ecrireFichierJsonAtomique(SUBSCRIPTIONS_FILE, subs);
+  r2Storage.declencherSynchroR2(DATA_DIR);
 }
 
 function lirePaiements() {
@@ -127,6 +132,7 @@ function lirePaiements() {
 
 function sauvegarderPaiements(pays) {
   ecrireFichierJsonAtomique(PAIEMENTS_FILE, pays);
+  r2Storage.declencherSynchroR2(DATA_DIR);
 }
 
 function formatFCFA(val) {
@@ -944,6 +950,37 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify({ succes: true, message: 'Achat supprimé', synthese, achats }));
   }
 
+  // ==========================================
+  // CLOUDFLARE R2 : STATUT ET SYNCHRONISATION
+  // ==========================================
+  if (req.method === 'GET' && pathname === '/api/r2/status') {
+    const statut = r2Storage.obtenirStatutR2(DATA_DIR);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    return res.end(JSON.stringify(statut));
+  }
+
+  if (req.method === 'POST' && pathname === '/api/r2/sync') {
+    try {
+      const resSync = await r2Storage.synchroniserTout(DATA_DIR);
+      res.writeHead(resSync.success ? 200 : 500, { 'Content-Type': 'application/json; charset=utf-8' });
+      return res.end(JSON.stringify(resSync));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      return res.end(JSON.stringify({ success: false, error: err.message }));
+    }
+  }
+
+  if (req.method === 'POST' && pathname === '/api/r2/restore') {
+    try {
+      const resRestore = await r2Storage.restaurerSiVierge(DATA_DIR);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      return res.end(JSON.stringify(resRestore));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      return res.end(JSON.stringify({ success: false, error: err.message }));
+    }
+  }
+
   // Service des fichiers statiques (public)
   if (req.method === 'GET') {
     let safePath = path.normalize(pathname).replace(/^(\.\.[\/\\])+/, '');
@@ -1027,4 +1064,9 @@ server.listen(PORT, '0.0.0.0', () => {
   }
   console.log(` Données stockées dans : ${DATA_DIR}`);
   console.log(`====================================================`);
+
+  // Restauration R2 si disque vierge (ex: déploiement neuf sur VPS)
+  r2Storage.restaurerSiVierge(DATA_DIR).catch(err => {
+    console.warn('⚠️ Note Cloudflare R2 au démarrage :', err.message);
+  });
 });

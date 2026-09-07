@@ -1,4 +1,4 @@
-﻿services:
+services:
   salma-achats:
     build:
       context: .
@@ -6,17 +6,38 @@
     container_name: salma-achats-app
     restart: unless-stopped
     ports:
-      # Modifiez 3005 par le port libre de votre choix sur le VPS
+      # Accès direct IP VPS (ex: http://91.98.198.233:3005)
       - "3005:3000"
     volumes:
       # Seul ce dossier data est partagé pour stocker les comptes et achats
       - ./data:/app/data
+    env_file:
+      - path: .env
+        required: false
     environment:
       - PORT=3000
       - NODE_ENV=production
-    # Isolation des ressources (évite d'impacter le reste du VPS)
+      - R2_ENABLED=true
+      - R2_BUCKET_NAME=salma-achats
+    # Isolation stricte des ressources (protège le reste du VPS)
     deploy:
       resources:
         limits:
           cpus: '0.50'
           memory: 256M
+
+  # Cloudflare Quick Tunnel : Fournit immédiatement une adresse HTTPS officielle sécurisée
+  # (ex: https://*.trycloudflare.com) sans nécessiter d'achat de nom de domaine
+  cloudflared-tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: salma-achats-tunnel
+    restart: unless-stopped
+    command: tunnel --url http://salma-achats:3000 --no-autoupdate
+    depends_on:
+      - salma-achats
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 128M
+

@@ -1,4 +1,4 @@
-﻿# Modules et dépendances
+# Modules et dépendances
 node_modules/
 
 # Tokens et documents confidentiels
@@ -8,6 +8,7 @@ api doc/
 *.pem
 .env
 .env.*
+!.env.example
 
 # Fichiers de données d'exécution (auto-générés par server.js)
 data/*.json
