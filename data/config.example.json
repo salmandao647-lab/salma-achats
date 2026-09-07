@@ -1,0 +1,12 @@
+﻿{
+  "pins": {
+    "salma": "1234",
+    "khady": "0000",
+    "shopkeeper": "0000"
+  },
+  "ntfyTopics": {
+    "salma": "salma_achats_notifs_salma",
+    "khady": "salma_achats_notifs_khady",
+    "shopkeeper": "salma_achats_notifs_khady"
+  }
+}

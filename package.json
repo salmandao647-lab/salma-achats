@@ -1,0 +1,22 @@
+{
+  "name": "mes-achats-credit",
+  "version": "1.0.0",
+  "description": "Carnet d'achats à crédit ultra-léger, simple et sérieux avec calcul automatique des dettes en FCFA",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js"
+  },
+  "keywords": [
+    "credit",
+    "dette",
+    "shopkeeper",
+    "fcfa",
+    "pwa"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "web-push": "^3.6.7"
+  }
+}

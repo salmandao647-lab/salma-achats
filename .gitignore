@@ -1,0 +1,28 @@
+﻿# Modules et dépendances
+node_modules/
+
+# Tokens et documents confidentiels
+api doc/
+*.token
+*.key
+*.pem
+.env
+.env.*
+
+# Fichiers de données d'exécution (auto-générés par server.js)
+data/*.json
+!data/config.example.json
+
+# Sauvegardes de travail et fichiers temporaires
+*backup*
+*.bak
+*.tmp
+ai/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Fichiers système
+.DS_Store
+Thumbs.db

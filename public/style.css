@@ -1,0 +1,1400 @@
+/* Styles Mobile-First V2.1 — Zéro Scrolling, Typographie Haute Lisibilité & Raccourcis Comptoir */
+:root {
+  --bg-color: #f8fafc;
+  --card-bg: #ffffff;
+  --text-main: #020617;        /* Noir profond ultra-lisible */
+  --text-sub: #1e293b;         /* Texte secondaire à fort contraste */
+  --text-muted: #475569;       /* Gris soutenu parfaitement lisible au soleil */
+  --border-color: #cbd5e1;     /* Bordure nette */
+  
+  --primary: #0f172a;
+  --primary-hover: #1e293b;
+  --accent: #1d4ed8;
+  
+  --success: #15803d;          /* Vert dense */
+  --success-dark: #166534;
+  --success-bg: #f0fdf4;
+  --success-border: #86efac;
+  
+  --danger: #b91c1c;           /* Rouge dense */
+  --danger-bg: #fef2f2;
+
+  --badge-xof-bg: #16a34a;
+  --badge-xof-text: #ffffff;
+
+  --font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  /* Lissage typographique sous-pixel haute netteté */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* ZÉRO SCROLLING SUR L'ÉCRAN PRINCIPAL */
+html, body {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  position: fixed;
+  background-color: var(--bg-color);
+  font-family: var(--font-family);
+  color: var(--text-main);
+  line-height: 1.4;
+}
+
+.app-container {
+  height: 100dvh;
+  max-width: 500px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--bg-color);
+}
+
+/* 1. BARRE SUPÉRIEURE ÉPURÉE */
+.top-nav {
+  height: 48px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  background-color: var(--card-bg);
+  border-bottom: 1px solid var(--border-color);
+  z-index: 20;
+}
+
+.nav-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: #16a34a;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.25);
+  transition: background-color 0.3s;
+}
+
+.nav-status-dot.offline {
+  background-color: #dc2626;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.25);
+}
+
+.nav-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-main);
+  letter-spacing: -0.3px;
+}
+
+/* Badge Sélecteur Salma / Shopkeeper */
+.nav-user-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: #f1f5f9;
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.nav-user-badge.salma {
+  background-color: #fdf4ff;
+  border-color: #f0abfc;
+  color: #86198f;
+}
+
+.nav-user-badge.shopkeeper {
+  background-color: #eff6ff;
+  border-color: #93c5fd;
+  color: #1e40af;
+}
+
+.nav-right-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.btn-enregistrer-khady,
+#submitBtn {
+  background-color: #F92672;
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  box-shadow: 0 3px 10px rgba(249, 38, 114, 0.4);
+  transition: transform 0.1s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-enregistrer-khady:hover,
+#submitBtn:hover {
+  background-color: #e01d63;
+  box-shadow: 0 4px 14px rgba(249, 38, 114, 0.5);
+}
+
+.btn-enregistrer-khady:active,
+#submitBtn:active {
+  transform: scale(0.96);
+  background-color: #c71554;
+}
+
+.btn-enregistrer-khady:disabled,
+#submitBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.nav-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 5px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.nav-icon-btn:active {
+  background-color: var(--bg-color);
+}
+
+/* 2. CONTENU PRINCIPAL SANS SCROLL */
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8px 12px;
+  overflow: hidden;
+  gap: 8px;
+}
+
+/* CARTE DU TOTAL GÉNÉRAL EN HAUT */
+.total-card {
+  background: linear-gradient(135deg, #090d16, #1e293b);
+  color: #ffffff;
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.25);
+}
+
+.total-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.total-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #cbd5e1;
+}
+
+.badge-xof {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: var(--badge-xof-bg);
+  color: var(--badge-xof-text);
+  font-weight: 900;
+  font-size: 10px;
+  letter-spacing: -0.5px;
+}
+
+.total-amount-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.total-amount-val {
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: -1px;
+  line-height: 1;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+}
+
+.total-currency {
+  font-size: 16px;
+  font-weight: 800;
+  color: #4ade80;
+  margin-left: 4px;
+}
+
+/* BOUTON SOLDER TOUT (MIS EN VALEUR) */
+.btn-solder-tout {
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.4);
+  transition: transform 0.1s, opacity 0.15s;
+}
+
+.btn-solder-tout:active {
+  transform: scale(0.96);
+}
+
+/* BOUTON WAVE PAIEMENT */
+.btn-wave-action {
+  background: linear-gradient(135deg, #00b4d8, #0077b6);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 2px 8px rgba(0, 180, 216, 0.4);
+  transition: transform 0.1s, opacity 0.15s;
+}
+
+.btn-wave-action:active {
+  transform: scale(0.96);
+}
+
+.btn-wave-modal {
+  width: 100%;
+  background: linear-gradient(135deg, #00b4d8, #0077b6);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 11px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: 0 3px 8px rgba(0, 180, 216, 0.35);
+  margin-top: 4px;
+}
+
+.btn-wave-modal:active {
+  transform: scale(0.98);
+}
+
+.total-footer-info {
+  font-size: 11px;
+  color: #cbd5e1;
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 6px;
+  font-weight: 600;
+}
+
+/* 3. ZONE DE SAISIE RAPIDE COMERÇANT (ZÉRO FRICTION) */
+.quick-entry-card {
+  background: var(--card-bg);
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-color);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex-shrink: 0;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+}
+
+.amount-input-wrap {
+  display: flex;
+  align-items: center;
+  background-color: #f8fafc;
+  border: 2px solid var(--border-color);
+  border-radius: 10px;
+  padding: 5px 10px;
+  position: relative;
+  transition: border-color 0.2s;
+}
+
+.amount-input-wrap:focus-within {
+  border-color: var(--accent);
+  background-color: #ffffff;
+}
+
+.amount-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--text-main);
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bouton effacer le montant en 1 tap */
+.btn-clear-amount {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background-color: #e2e8f0;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin-right: 6px;
+}
+
+.btn-clear-amount:active {
+  background-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.amount-unit {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+/* Aperçu sécurisé du montant formaté en direct */
+.live-amount-preview {
+  font-size: 12px;
+  font-weight: 800;
+  color: #15803d;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 6px;
+  padding: 3px 8px;
+  align-self: flex-start;
+  margin-top: -2px;
+}
+
+/* Puces de montants rapides */
+.fast-chips {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.fast-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip-btn {
+  background-color: #f1f5f9;
+  border: 1.5px solid var(--border-color);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-main);
+  white-space: nowrap;
+  cursor: pointer;
+  flex: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip-btn:active {
+  background-color: #e2e8f0;
+  transform: scale(0.96);
+}
+
+.add-amount-link {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+}
+
+.extra-amounts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.extra-amount-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.extra-input {
+  flex: 1;
+  background: #f8fafc;
+  border: 1.5px solid var(--border-color);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 14px;
+  font-weight: 800;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.remove-amount-btn {
+  background: none;
+  border: none;
+  color: var(--danger);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+/* Accordéon masqué */
+.accordion-toggle {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.accordion-body {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border-color);
+}
+
+.accordion-body.open {
+  display: flex;
+}
+
+/* Puces rapides d'articles fréquents (1 tap au comptoir) */
+.quick-articles-chips {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 2px;
+}
+
+.article-chip {
+  background-color: #f1f5f9;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-sub);
+  cursor: pointer;
+}
+
+.article-chip:active {
+  background-color: #cbd5e1;
+  color: #020617;
+}
+
+.input-text, .input-datetime {
+  width: 100%;
+  border: 1.5px solid var(--border-color);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #f8fafc;
+  outline: none;
+}
+
+/* Bouton tactile Enregistrer */
+.submit-btn {
+  background-color: var(--primary);
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+}
+
+.submit-btn:active {
+  background-color: #1e293b;
+  transform: translateY(1px);
+}
+
+/* 4. ZONE DE SWIPING DES SEMAINES (En bas, zéro scroll) */
+.week-swipe-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 0;
+  background-color: var(--card-bg);
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-color);
+  padding: 10px 12px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+}
+
+.swipe-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.swipe-arrow-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+  border: 1.5px solid var(--border-color);
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  color: var(--text-main);
+}
+
+.swipe-arrow-btn:active {
+  background-color: #e2e8f0;
+}
+
+.swipe-arrow-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.swipe-week-title-box {
+  text-align: center;
+}
+
+.swipe-week-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.swipe-week-badge {
+  font-size: 10px;
+  font-weight: 800;
+  color: #1d4ed8;
+  background: #eff6ff;
+  padding: 1px 6px;
+  border-radius: 4px;
+  display: inline-block;
+  margin-top: 1px;
+}
+
+/* Carte centrale tactile */
+.swipe-active-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  padding: 6px 0;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.week-subtotal-display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.week-subtotal-tag {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+}
+
+.week-subtotal-number {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  color: #b91c1c;
+  font-variant-numeric: tabular-nums;
+}
+
+.week-subtotal-number.all-settled {
+  color: var(--success);
+}
+
+.week-summary-counts {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Actions semaine */
+.week-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.btn-solder-semaine {
+  flex: 1;
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: 0 3px 8px rgba(22, 163, 74, 0.35);
+}
+
+.btn-solder-semaine:active {
+  transform: scale(0.97);
+}
+
+.btn-solder-semaine:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn-voir-liste {
+  background-color: #f1f5f9;
+  border: 1.5px solid var(--border-color);
+  color: var(--text-main);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.btn-voir-liste:active {
+  background-color: #e2e8f0;
+}
+
+/* Dots de pagination */
+.swipe-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #cbd5e1;
+  transition: all 0.2s;
+}
+
+.dot.active {
+  width: 16px;
+  border-radius: 4px;
+  background-color: var(--primary);
+}
+
+/* 5. MODALES ET TIROIRS (BOTTOM SHEETS) */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(2, 6, 23, 0.65);
+  backdrop-filter: blur(4px);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 1000;
+  opacity: 0;
+  transition: opacity 0.2s ease-out;
+}
+
+/* Modale de confirmation : Priorité absolue au-dessus de toute autre modale */
+#confirmModalOverlay {
+  z-index: 2500 !important;
+  background-color: rgba(2, 6, 23, 0.75);
+}
+
+.modal-overlay.active {
+  display: flex;
+  opacity: 1;
+}
+
+.bottom-sheet {
+  width: 100%;
+  max-width: 500px;
+  max-height: 82vh;
+  background-color: #ffffff;
+  border-top-left-radius: var(--radius-lg);
+  border-top-right-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 -8px 30px rgba(0,0,0,0.3);
+  transform: translateY(100%);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal-overlay.active .bottom-sheet {
+  transform: translateY(0);
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-color);
+  background-color: #f8fafc;
+}
+
+.sheet-title {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.sheet-close-btn {
+  background: none;
+  border: none;
+  font-size: 20px;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 16px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sheet-purchase-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-color);
+  gap: 10px;
+}
+
+.sheet-purchase-item:last-child {
+  border-bottom: none;
+}
+
+.sheet-item-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sheet-item-desc {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.sheet-item-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.sheet-item-amount {
+  font-size: 16px;
+  font-weight: 900;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-check-paid {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border-color);
+  background: #ffffff;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.btn-check-paid.paid {
+  background-color: var(--success);
+  border-color: var(--success);
+  color: #ffffff;
+}
+
+.btn-check-paid.locked {
+  opacity: 0.85;
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #64748b;
+  cursor: not-allowed;
+  font-size: 11px;
+}
+
+.btn-trash-item {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.btn-trash-item:active {
+  color: var(--danger);
+}
+
+/* 6. MODALE PERSONNALISÉE DE DOUBLE CONFIRMATION */
+.confirm-modal-box {
+  width: 92%;
+  max-width: 400px;
+  background: #ffffff;
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 10px 35px rgba(0,0,0,0.35);
+  margin-bottom: auto;
+  margin-top: auto;
+  transform: scale(0.92);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal-overlay.active .confirm-modal-box {
+  transform: scale(1);
+}
+
+.confirm-header-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background-color: #fef3c7;
+  color: #d97706;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  margin: 0 auto;
+}
+
+.confirm-header-icon.step-2 {
+  background-color: #fee2e2;
+  color: #dc2626;
+}
+
+.confirm-step-badge {
+  align-self: center;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background-color: #f1f5f9;
+  color: var(--text-muted);
+}
+
+.confirm-title {
+  font-size: 16px;
+  font-weight: 900;
+  text-align: center;
+  color: var(--text-main);
+}
+
+.confirm-montant-highlight {
+  background-color: #f8fafc;
+  border: 1.5px dashed var(--border-color);
+  border-radius: 10px;
+  padding: 10px;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 900;
+  color: #15803d;
+  font-variant-numeric: tabular-nums;
+}
+
+.confirm-desc {
+  font-size: 13px;
+  color: var(--text-sub);
+  text-align: center;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+/* Mini-calculateur de monnaie dans la modale */
+.change-calc-box {
+  background-color: #f8fafc;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.change-calc-input {
+  width: 100%;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 13px;
+  font-weight: 700;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.change-result {
+  font-size: 18px;
+  font-weight: 900;
+  color: #1d4ed8;
+  background-color: #eff6ff;
+  border: 1.5px solid #bfdbfe;
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  margin-top: 6px;
+  letter-spacing: -0.3px;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.btn-confirm-cancel {
+  flex: 1;
+  background-color: #f1f5f9;
+  border: 1.5px solid var(--border-color);
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.btn-confirm-next {
+  flex: 1;
+  background-color: #1d4ed8;
+  border: none;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.btn-confirm-next.danger {
+  background-color: var(--danger);
+}
+
+.btn-confirm-next.success {
+  background-color: var(--success);
+}
+
+/* Toast message */
+.toast-msg {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(120px);
+  background-color: #020617;
+  color: #ffffff;
+  padding: 10px 18px;
+  border-radius: 30px;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 3000 !important;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.toast-msg.show {
+  transform: translateX(-50%) translateY(0);
+}
+
+/* =======================================================
+   7. ÉCRAN DE DÉVERROUILLAGE / CODE PIN
+   ======================================================= */
+.pin-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: #0f172a;
+  color: #ffffff;
+  z-index: 4000 !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 30px 20px 40px;
+}
+
+.pin-header {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.pin-user-selector {
+  display: flex;
+  background-color: #1e293b;
+  padding: 4px;
+  border-radius: 12px;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.pin-user-tab {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pin-user-tab.active {
+  background-color: #3b82f6;
+  color: #ffffff;
+}
+
+.pin-user-tab.active.salma {
+  background-color: #a855f7;
+}
+
+.pin-dots-row {
+  display: flex;
+  gap: 14px;
+  margin: 20px 0;
+}
+
+.pin-dot-circle {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #64748b;
+  transition: all 0.15s;
+}
+
+.pin-dot-circle.filled {
+  background-color: #38bdf8;
+  border-color: #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+}
+
+/* Pavé numérique tactile 3x4 */
+.pin-pad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: 16px;
+  justify-content: center;
+}
+
+.pin-key-btn {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  color: #f8fafc;
+  font-size: 26px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.1s, transform 0.1s;
+}
+
+.pin-key-btn:active {
+  background-color: #334155;
+  transform: scale(0.94);
+}
+
+.pin-key-btn.action-key {
+  font-size: 14px;
+  font-weight: 800;
+  background-color: transparent;
+  border-color: transparent;
+  color: #94a3b8;
+}
+
+.pin-footer-help {
+  font-size: 11px;
+  color: #94a3b8;
+  text-align: center;
+}
+
+/* BANNIÈRE D'ALERTE LISTE (POUR KHADY) */
+.alert-banner-list {
+  background: linear-gradient(135deg, #eff6ff, #dbeafe);
+  border: 1.5px solid #93c5fd;
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition: opacity 0.4s ease-out, transform 0.4s ease-out, max-height 0.4s ease-out, padding 0.4s ease-out, margin 0.4s ease-out;
+  max-height: 80px;
+  overflow: hidden;
+}
+
+.alert-banner-list.fading-out {
+  opacity: 0;
+  transform: translateY(-8px);
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.alert-banner-text {
+  font-size: 12px;
+  font-weight: 800;
+  color: #1e40af;
+}
+
+.alert-banner-btn {
+  background-color: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* ZONE COMMANDE POUR SALMA */
+.salma-command-box {
+  background-color: var(--card-bg);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-open-order-form {
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 3px 8px rgba(124, 58, 237, 0.35);
+}
+
+.btn-open-order-form:active {
+  transform: scale(0.98);
+}
+
+.salma-pending-tag {
+  font-size: 12px;
+  color: #8b5cf6;
+  font-weight: 700;
+  background: #f5f3ff;
+  border: 1px solid #ddd6fe;
+  border-radius: 6px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* BANNIÈRE D'ALERTE PAIEMENT WAVE (POUR KHADY) */
+.alert-banner-wave {
+  background: linear-gradient(135deg, #eff6ff, #dbeafe);
+  border: 1.5px solid #60a5fa;
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.15);
+  animation: pulse-wave 2s infinite;
+}
+
+@keyframes pulse-wave {
+  0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
+  70% { box-shadow: 0 0 0 8px rgba(37, 99, 235, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+}
+
+.alert-banner-wave-btn {
+  background-color: #1d4ed8;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.alert-banner-wave-btn:active {
+  background-color: #1e40af;
+}
+
+/* NOTICE EN ATTENTE DE PAIEMENT POUR SALMA */
+.salma-wave-notice {
+  background-color: #eff6ff;
+  border: 1.5px dashed #93c5fd;
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #1d4ed8;
+  text-align: center;
+}
+
+/* BANNIÈRE PROMO NOTIFICATIONS MOBILES */
+.alert-banner-push-info {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.btn-activate-push-mini {
+  background-color: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-activate-push-mini:active {
+  background-color: #1d4ed8;
+}
+
+.btn-close-push-mini {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 4px;
+}

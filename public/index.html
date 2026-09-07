@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Salma Achats — Carnet d'achats à crédit simple et sérieux avec calcul immédiat en FCFA." />
+  <title>Salma Achats</title>
+  
+  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%2316a34a'/><text x='50' y='60' font-size='32' font-family='sans-serif' font-weight='900' fill='%23ffffff' text-anchor='middle'>XOF</text></svg>" />
+</head>
+<body>
+  <div class="app-container">
+    
+    <!-- 1. BARRE SUPÉRIEURE ÉPURÉE -->
+    <header class="top-nav">
+      <div class="nav-left">
+        <span class="nav-status-dot" id="statusDot" title="Connecté au serveur"></span>
+        <span class="nav-title">Salma Achats</span>
+        <!-- Badge utilisateur avec option de changement de profil / code PIN -->
+        <button type="button" class="nav-user-badge" id="userSwitchBtn" title="Changer d'utilisateur ou modifier son code PIN">
+          <span id="userRoleIcon">👤</span>
+          <span id="userRoleName">Salma</span>
+        </button>
+      </div>
+      <div class="nav-right-actions">
+        <button type="button" class="nav-icon-btn" id="refreshBtn" title="Synchroniser" aria-label="Actualiser">
+          <span>🔄</span>
+        </button>
+        <button type="button" class="nav-icon-btn" id="historyBtn" title="Historique des paiements" aria-label="Historique">
+          <span>📖</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- BANNIÈRE D'ALERTE POUR KHADY (Si Salma a soumis une liste de courses) -->
+    <div class="alert-banner-list" id="shopkeeperAlertBanner" style="display: none;" onclick="ouvrirModalChiffrage()">
+      <div class="alert-banner-text">
+        <span>🔔 <strong>Salma a envoyé une liste de courses</strong></span>
+      </div>
+      <button type="button" class="alert-banner-btn">Chiffrer les prix ➔</button>
+    </div>
+
+    <!-- BANNIÈRE D'ALERTE PAIEMENT WAVE (POUR KHADY) -->
+    <div class="alert-banner-wave" id="khadyWavePaymentBanner" style="display: none;" onclick="ouvrirModalValidationWave()">
+      <div class="alert-banner-text">
+        <span id="waveBannerText">🌊 <strong>Paiement Wave reçu de Salma</strong></span>
+      </div>
+      <button type="button" class="alert-banner-wave-btn">Valider l'encaissement ➔</button>
+    </div>
+
+    <!-- NOTIFICATION PAIEMENT WAVE EN ATTENTE (POUR SALMA) -->
+    <div class="salma-wave-notice" id="salmaWavePendingNotice" style="display: none;">
+      <span id="salmaWaveNoticeText">⏳ <strong>Paiement Wave envoyé</strong> • En attente de validation par Khady</span>
+    </div>
+
+    <!-- BANNIÈRE D'ACTIVATION NOTIFICATIONS MOBILES TÉLÉPHONE (VOLET ANDROID) -->
+    <div class="alert-banner-push-info" id="pushPromoBanner" style="display: none;">
+      <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:0;">
+        <span>📲</span>
+        <span style="font-size:11px; font-weight:700; color:#1e293b; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">Recevoir les alertes hors appli</span>
+      </div>
+      <button type="button" class="btn-activate-push-mini" onclick="ouvrirModalProfileSettings()">Activer</button>
+      <button type="button" class="btn-close-push-mini" onclick="fermerPushPromoBanner()" title="Masquer">✕</button>
+    </div>
+
+    <!-- 2. CONTENU PRINCIPAL (ZÉRO SCROLLING SUR L'ÉCRAN) -->
+    <main class="main-content">
+      
+      <!-- CARTE DU TOTAL GÉNÉRAL EN HAUT + BOUTON SOLDER TOUT -->
+      <section class="total-card">
+        <div class="total-header">
+          <span class="total-label" id="totalCardLabel">Total restant dû</span>
+          <div class="badge-xof" title="Franc CFA (XOF)">XOF</div>
+        </div>
+        <div class="total-amount-row">
+          <div>
+            <span class="total-amount-val" id="totalGeneralVal">0</span>
+            <span class="total-currency">FCFA</span>
+          </div>
+          <div>
+            <!-- BOUTON SOLDER TOUT (DÉCLENCHE WAVE POUR SALMA / ENCAISSEMENT NORMAL POUR SHOPKEEPER) -->
+            <button type="button" class="btn-solder-tout" id="btnSolderTout" title="Solder l'intégralité de la dette">
+              <span>⚡ Solder TOUT</span>
+            </button>
+          </div>
+        </div>
+        <div class="total-footer-info">
+          <span id="totalNbAchats">0 achat en dette</span>
+          <span id="totalPayeInfo">Déjà payé : 0 FCFA</span>
+        </div>
+      </section>
+
+      <!-- SECTION SHOPKEEPER : SAISIE RAPIDE DIRECTE (Masquée si profil Salma) -->
+      <section class="quick-entry-card" id="shopkeeperEntryCard">
+        <form id="achatForm">
+          <div class="amount-input-wrap">
+            <input 
+              type="number" 
+              inputmode="numeric" 
+              id="mainAmount" 
+              class="amount-input" 
+              placeholder="0" 
+              required 
+              autofocus 
+            />
+            <button type="button" class="btn-clear-amount" id="btnClearAmount" title="Effacer" style="display:none;">✕</button>
+            <span class="amount-unit">FCFA</span>
+          </div>
+
+          <div class="live-amount-preview" id="liveAmountPreview" style="display:none;"></div>
+
+          <div class="fast-chips">
+            <button type="button" class="chip-btn" data-val="250">+250</button>
+            <button type="button" class="chip-btn" data-val="500">+500</button>
+            <button type="button" class="chip-btn" data-val="1000">+1 000</button>
+            <button type="button" class="chip-btn" data-val="2000">+2 000</button>
+            <button type="button" class="chip-btn" data-val="5000">+5 000</button>
+          </div>
+
+          <div class="extra-amounts-list" id="extraAmountsContainer"></div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin:6px 0;">
+            <button type="button" class="add-amount-link" id="addAmountBtn">
+              <span>➕</span>
+              <span>Ajouter un autre montant</span>
+            </button>
+            <button type="submit" form="achatForm" class="btn-enregistrer-khady" id="submitBtn" title="Enregistrer le crédit">
+              <span>Enregistrer</span>
+            </button>
+          </div>
+
+          <div>
+            <button type="button" class="accordion-toggle" id="accordionToggle">
+              <span id="toggleIcon">▼</span>
+              <span>Option : Article & Date/Heure</span>
+            </button>
+            
+            <div class="accordion-body" id="accordionBody">
+              <div class="quick-articles-chips">
+                <button type="button" class="article-chip" data-article="Pain">🥖 Pain</button>
+                <button type="button" class="article-chip" data-article="Sucre">🍚 Sucre</button>
+                <button type="button" class="article-chip" data-article="Riz">🌾 Riz</button>
+                <button type="button" class="article-chip" data-article="Savon">🧼 Savon</button>
+                <button type="button" class="article-chip" data-article="Huile">🍾 Huile</button>
+                <button type="button" class="article-chip" data-article="Lait">🥛 Lait</button>
+                <button type="button" class="article-chip" data-article="Café">☕ Café</button>
+              </div>
+
+              <input 
+                type="text" 
+                id="achatDesc" 
+                class="input-text" 
+                placeholder="Nom de l'article" 
+              />
+              <input 
+                type="datetime-local" 
+                id="achatDate" 
+                class="input-datetime" 
+              />
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- SECTION SALMA : ENVOI DE LISTE DE COURSES À KHADY (Visible pour Salma) -->
+      <section class="salma-command-box" id="salmaCommandBox" style="display: none;">
+        <button type="button" class="btn-open-order-form" onclick="ouvrirModalListeSalma()">
+          <span>📝 Envoyer une liste de courses à Khady</span>
+        </button>
+        <div id="salmaPendingListsContainer"></div>
+      </section>
+
+      <!-- ZONE DES SEMAINES AVEC SWIPE HORIZONTAL (Zéro scroll) -->
+      <section class="week-swipe-section">
+        <div class="swipe-nav-bar">
+          <button type="button" class="swipe-arrow-btn" id="prevWeekBtn" title="Semaine précédente" aria-label="Semaine précédente">
+            ◀
+          </button>
+          <div class="swipe-week-title-box">
+            <div class="swipe-week-title" id="swipeWeekTitle">Semaine courante</div>
+            <span class="swipe-week-badge" id="swipeWeekBadge">En cours</span>
+          </div>
+          <button type="button" class="swipe-arrow-btn" id="nextWeekBtn" title="Semaine suivante" aria-label="Semaine suivante">
+            ▶
+          </button>
+        </div>
+
+        <div class="swipe-active-card" id="swipeActiveCard">
+          <div class="week-subtotal-display">
+            <span class="week-subtotal-tag">Sous-total de la semaine</span>
+            <span class="week-subtotal-number" id="weekSubtotalNumber">0 FCFA</span>
+          </div>
+          <div class="week-summary-counts" id="weekSummaryCounts">
+            0 achat enregistré
+          </div>
+        </div>
+
+        <div class="week-card-actions">
+          <button type="button" class="btn-solder-semaine" id="btnSolderSemaine">
+            <span>✓ Solder cette semaine</span>
+          </button>
+          <button type="button" class="btn-voir-liste" id="btnVoirListe">
+            <span>📋 Voir détails</span>
+          </button>
+        </div>
+
+        <div class="swipe-dots" id="swipeDots"></div>
+      </section>
+
+    </main>
+
+    <!-- 3. TIROIR POUR LA LISTE DES ACHATS ET HISTORIQUE -->
+    <div class="modal-overlay" id="sheetModalOverlay" onclick="if(event.target === this) fermerSheetModal()">
+      <div class="bottom-sheet">
+        <div class="sheet-header">
+          <span class="sheet-title" id="sheetTitle">📋 Liste des Achats</span>
+          <button type="button" class="sheet-close-btn" onclick="fermerSheetModal()" title="Fermer et retourner">← Retour</button>
+        </div>
+        <div class="sheet-body" id="sheetBody">
+          <!-- Rempli dynamiquement -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. MODALE SALMA : COMPOSER ET ENVOYER UNE LISTE DE COURSES -->
+    <div class="modal-overlay" id="salmaListModalOverlay" onclick="if(event.target === this) fermerModalListeSalma()">
+      <div class="confirm-modal-box" style="max-height:88vh; overflow-y:auto;">
+        <div class="confirm-header-icon">📝</div>
+        <h3 class="confirm-title">Liste de courses pour Khady</h3>
+        <p class="confirm-desc">Ajoutez les articles dont vous avez besoin. Khady y ajoutera les prix au comptoir.</p>
+        
+        <div class="quick-articles-chips" style="margin-top:4px;">
+          <button type="button" class="article-chip" onclick="ajouterArticleALaListe('1kg Sucre')">+ 1kg Sucre</button>
+          <button type="button" class="article-chip" onclick="ajouterArticleALaListe('2 Pains')">+ 2 Pains</button>
+          <button type="button" class="article-chip" onclick="ajouterArticleALaListe('1L Huile')">+ 1L Huile</button>
+          <button type="button" class="article-chip" onclick="ajouterArticleALaListe('Riz')">+ Riz</button>
+          <button type="button" class="article-chip" onclick="ajouterArticleALaListe('Savon')">+ Savon</button>
+          <button type="button" class="article-chip" onclick="ajouterArticleALaListe('Lait')">+ Lait</button>
+        </div>
+
+        <div style="display:flex; gap:6px; margin: 6px 0;">
+          <input type="text" id="newArticleInput" class="input-text" placeholder="Ex: 5 œufs, Café..." />
+          <button type="button" class="btn-confirm-next" style="padding: 8px 12px; font-size:12px; flex:none;" onclick="ajouterArticleManuel()">Ajouter</button>
+        </div>
+
+        <div id="salmaArticlesDraftList" style="display:flex; flex-direction:column; gap:4px; max-height:160px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px; padding:6px;">
+          <p style="font-size:12px; color:#94a3b8; text-align:center; padding:10px;">Votre liste est vide pour l'instant.</p>
+        </div>
+
+        <textarea id="salmaNoteInput" class="input-text" placeholder="Note ou consigne facultative pour Khady..." rows="2" style="margin-top:6px;"></textarea>
+
+        <div class="confirm-actions">
+          <button type="button" class="btn-confirm-cancel" onclick="fermerModalListeSalma()">← Retour</button>
+          <button type="button" class="btn-confirm-next success" id="btnSalmaSendOrder" onclick="confirmerEtEnvoyerListe()">📤 Envoyer à Khady</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. MODALE KHADY : CHIFFRER LA LISTE DE SALMA -->
+    <div class="modal-overlay" id="shopkeeperPriceModalOverlay" onclick="if(event.target === this) fermerModalChiffrage()">
+      <div class="confirm-modal-box" style="max-height:88vh; overflow-y:auto;">
+        <div class="confirm-header-icon">🏷️</div>
+        <h3 class="confirm-title">Chiffrer la liste de Salma</h3>
+        <p class="confirm-desc">Renseignez les prix en FCFA pour chaque article demandé par Salma.</p>
+        
+        <div id="shopkeeperItemsToPrice" style="display:flex; flex-direction:column; gap:8px; margin:10px 0;">
+          <!-- Rempli dynamiquement -->
+        </div>
+
+        <div class="confirm-actions">
+          <button type="button" class="btn-confirm-cancel" onclick="fermerModalChiffrage()">← Retour</button>
+          <button type="button" class="btn-confirm-next success" onclick="validerChiffrageShopkeeper()">✓ Valider & Inscrire aux dettes</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. MODALE MODIFIER MON CODE PIN -->
+    <div class="modal-overlay" id="changePinModalOverlay" onclick="if(event.target === this) fermerModalChangePin()">
+      <div class="confirm-modal-box">
+        <div class="confirm-header-icon">🔒</div>
+        <h3 class="confirm-title">Modifier mon code PIN</h3>
+        <p class="confirm-desc" id="changePinDesc">Changement du code PIN pour votre compte.</p>
+        
+        <input type="password" inputmode="numeric" id="oldPinInput" class="input-text" placeholder="Ancien code PIN" maxlength="6" style="text-align:center; font-size:18px; font-weight:800; letter-spacing:4px;" />
+        <input type="password" inputmode="numeric" id="newPinInput" class="input-text" placeholder="Nouveau code PIN (4 chiffres)" maxlength="6" style="text-align:center; font-size:18px; font-weight:800; letter-spacing:4px;" />
+        
+        <div class="confirm-actions">
+          <button type="button" class="btn-confirm-cancel" onclick="fermerModalChangePin()">← Retour</button>
+          <button type="button" class="btn-confirm-next" onclick="sauvegarderNouveauPin()">Enregistrer le PIN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. MODALE CONFIRMATION D'ACHAT ENREGISTRÉ (POPUP SONORE REMPLACANT LE TOAST) -->
+    <div class="modal-overlay" id="achatSuccessModalOverlay" onclick="if(event.target === this) fermerModalAchatSuccess()">
+      <div class="confirm-modal-box">
+        <div class="confirm-header-icon" id="achatSuccessIcon">💰</div>
+        <h3 class="confirm-title" id="achatSuccessTitle">Achat enregistré !</h3>
+        <div class="confirm-montant-highlight" id="achatSuccessMontant" style="color:#F92672;">+ 0 FCFA</div>
+        <p class="confirm-desc" id="achatSuccessDesc">Détail de l'achat</p>
+        <div style="background:#f1f5f9; border:1px solid #e2e8f0; padding:8px 12px; border-radius:8px; margin:8px 0; font-size:13px; font-weight:800; color:#334155; text-align:center;" id="achatSuccessTotalDu">
+          Total restant dû : 0 FCFA
+        </div>
+        <div class="confirm-actions">
+          <button type="button" class="btn-confirm-cancel" onclick="fermerModalAchatSuccess()">← Retour</button>
+          <button type="button" class="btn-confirm-next success" onclick="fermerModalAchatSuccess()">✓ D'accord</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8. MODALE DE VALIDATION D'ENCAISSEMENT WAVE (POUR KHADY) -->
+    <div class="modal-overlay" id="waveValidationModalOverlay" onclick="if(event.target === this) fermerModalValidationWave()">
+      <div class="confirm-modal-box">
+        <div class="confirm-header-icon">🌊</div>
+        <h3 class="confirm-title">Valider l'encaissement Wave</h3>
+        <div class="confirm-montant-highlight" id="waveModalMontant" style="color:#2563eb;">0 FCFA</div>
+        <p class="confirm-desc" id="waveModalDesc">Salma a déclaré avoir envoyé ce montant via Wave. Confirmez-vous la bonne réception sur votre compte Wave ?</p>
+        <div class="confirm-actions">
+          <button type="button" class="btn-confirm-cancel" onclick="fermerModalValidationWave()">← Retour</button>
+          <button type="button" class="btn-confirm-next success" id="btnValiderWaveKhady" onclick="validerPaiementWaveParKhady()">✓ Confirmer & Solder</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9. MODALE CÉLÉBRATION PAIEMENT SOLDÉ (POUR SALMA & KHADY) -->
+    <div class="modal-overlay" id="paiementSuccessCelebrationOverlay" onclick="if(event.target === this) fermerModalCelebration()">
+      <div class="confirm-modal-box">
+        <div class="confirm-header-icon">🎉</div>
+        <h3 class="confirm-title">Paiement Wave Validé !</h3>
+        <div class="confirm-montant-highlight" id="celebrationMontant" style="color:#16a34a;">0 FCFA</div>
+        <p class="confirm-desc" id="celebrationDesc">Le montant a été validé. Toutes les dettes sont désormais soldées.</p>
+        <div style="background:#ecfdf5; border:1px solid #a7f3d0; padding:10px; border-radius:8px; margin:10px 0; font-size:13px; font-weight:800; color:#065f46; text-align:center;">
+          ✓ Solde restant dû : 0 FCFA
+        </div>
+        <div class="confirm-actions">
+          <button type="button" class="btn-confirm-cancel" onclick="fermerModalCelebration()">← Retour</button>
+          <button type="button" class="btn-confirm-next success" onclick="fermerModalCelebration()">✓ Génial</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10. MODALE PARAMÈTRES & NOTIFICATIONS TÉLÉPHONE (VOLET ANDROID HORS APPLICATION) -->
+    <div class="modal-overlay" id="profileSettingsModalOverlay" onclick="if(event.target === this) fermerModalProfileSettings()">
+      <div class="confirm-modal-box" style="max-height:88vh; overflow-y:auto; text-align:left;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:8px; margin-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:22px;" id="profileModalIcon">👤</span>
+            <div>
+              <h3 style="font-size:16px; font-weight:800; margin:0;" id="profileModalTitle">Compte : Salma</h3>
+              <span style="font-size:11px; color:#64748b;" id="profileModalSubtitle">Paramètres & alertes mobiles</span>
+            </div>
+          </div>
+          <button type="button" class="btn-confirm-cancel" style="padding:4px 8px; font-size:11px;" onclick="fermerModalProfileSettings()">← Retour</button>
+        </div>
+
+        <!-- SECTION NOTIFICATIONS MOBILES DU TÉLÉPHONE (SMS / VOLET ANDROID) -->
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-bottom:12px;">
+          <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+            <span style="font-size:18px;">📲</span>
+            <span style="font-size:13px; font-weight:800; color:#0f172a;">Alertes Hors Application (Volet Android)</span>
+          </div>
+          <p style="font-size:11px; color:#475569; margin:0 0 10px 0; line-height:1.4;">
+            Recevez chaque achat comme un <strong>SMS</strong> avec son et vibreur, même si <strong>l'application est fermée</strong>.
+          </p>
+
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <!-- CONTOURNEMENT 1 : APP NTFY PLAY STORE SANS AUCUNE INSCRIPTION -->
+            <button type="button" class="btn-confirm-next" style="width:100%; justify-content:center; background:#059669;" onclick="ouvrirNtfyAppDirecte()">
+              📱 1. Via l'App ntfy (Play Store — ZÉRO Inscription)
+            </button>
+            <div style="font-size:10px; color:#059669; font-weight:600; margin-top:-4px; padding:0 4px;">
+              ✓ <em>Aucun compte, email ou mot de passe requis dans l'application !</em>
+            </div>
+
+            <!-- CONTOURNEMENT 2 : DIRECT CHROME SANS APPLICATION -->
+            <button type="button" class="btn-confirm-cancel" style="width:100%; justify-content:center; color:#2563eb; border-color:#bfdbfe; background:#eff6ff;" onclick="ouvrirModalChromeFlags()">
+              🌐 2. Sans installer d'application (Chrome Android)
+            </button>
+
+            <!-- BOUTON DE TEST EN DIRECT -->
+            <button type="button" class="btn-confirm-cancel" style="width:100%; justify-content:center; color:#7c3aed; border-color:#ddd6fe; background:#f5f3ff;" onclick="testerNotificationPushEnDirect()">
+              🚀 3. Tester la notification en direct sur mon mobile
+            </button>
+          </div>
+
+          <div style="margin-top:10px; padding:6px 8px; background:#ffffff; border:1px dashed #cbd5e1; border-radius:6px; font-size:11px; color:#64748b; display:flex; justify-content:space-between; align-items:center;">
+            <span>Topic dédié : <strong id="profileTopicDisplay" style="color:#0f172a;">salma_achats_notifs_salma</strong></span>
+            <button type="button" style="border:none; background:none; color:#2563eb; font-size:11px; font-weight:700; cursor:pointer;" onclick="copierTopicActuel()">Copier</button>
+          </div>
+        </div>
+
+        <!-- AUTRES OPTIONS DU COMPTE -->
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <button type="button" class="btn-confirm-cancel" style="width:100%; justify-content:center; color:#0f172a;" onclick="fermerModalProfileSettings(); ouvrirModalChangePin();">
+            🔒 Modifier mon code PIN
+          </button>
+          <button type="button" class="btn-confirm-cancel" style="width:100%; justify-content:center; color:#0f172a;" onclick="testerVibrationEtSonProfil()">
+            📳 Tester le son puissant et le vibreur
+          </button>
+          <button type="button" class="btn-confirm-cancel" style="width:100%; justify-content:center; color:#b91c1c; border-color:#fecaca;" onclick="fermerModalProfileSettings(); deconnecterUtilisateur();">
+            🔄 Déconnexion (Changer de profil)
+          </button>
+        </div>
+
+        <div style="margin-top:12px; text-align:center;">
+          <button type="button" class="btn-confirm-cancel" style="width:100%;" onclick="fermerModalProfileSettings()">← Retour</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 11. MODALE GUIDE CHROME FLAGS SANS APPLICATION NI INSCRIPTION -->
+    <div class="modal-overlay" id="chromeFlagsModalOverlay" onclick="if(event.target === this) fermerModalChromeFlags()">
+      <div class="confirm-modal-box" style="max-height:88vh; overflow-y:auto; text-align:left;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:8px; margin-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:22px;">🌐</span>
+            <h3 style="font-size:16px; font-weight:800; margin:0;">Notifications Chrome Directes</h3>
+          </div>
+          <button type="button" class="btn-confirm-cancel" style="padding:4px 8px; font-size:11px;" onclick="fermerModalChromeFlags()">← Retour</button>
+        </div>
+
+        <p style="font-size:12px; color:#334155; line-height:1.5; margin-bottom:10px;">
+          Pour recevoir les notifications directement dans Chrome sans installer aucune application et sans créer de compte :
+        </p>
+
+        <ol style="font-size:12px; color:#1e293b; padding-left:18px; line-height:1.6; margin-bottom:12px;">
+          <li>Dans un nouvel onglet Chrome sur votre téléphone, ouvrez :<br>
+            <code style="background:#f1f5f9; padding:2px 6px; border-radius:4px; font-weight:700; color:#2563eb;">chrome://flags</code>
+          </li>
+          <li>Recherchez : <strong>insecure</strong></li>
+          <li>Activez <strong>"Insecure origins treated as secure"</strong> et collez l'adresse de l'application :<br>
+            <div style="display:flex; gap:6px; margin:6px 0; align-items:center;">
+              <code style="background:#f1f5f9; padding:4px 6px; border-radius:4px; font-weight:700; font-size:11px;" id="chromeFlagsLocalIp">http://192.168.1.5:3000</code>
+              <button type="button" class="btn-confirm-next" style="padding:4px 8px; font-size:11px;" onclick="copierAdresseLocale()">Copier</button>
+            </div>
+          </li>
+          <li>Appuyez sur <strong>"Relaunch"</strong> en bas de Chrome.</li>
+        </ol>
+
+        <p style="font-size:11px; color:#059669; font-weight:700; background:#ecfdf5; padding:8px; border-radius:6px; margin-bottom:12px;">
+          ✓ Dès la réouverture, Chrome vous demandera simplement "Autoriser les notifications" et vous recevrez tout directement en arrière-plan !
+        </p>
+
+        <div class="confirm-actions">
+          <button type="button" class="btn-confirm-cancel" onclick="fermerModalChromeFlags()">← Retour</button>
+          <button type="button" class="btn-confirm-next success" onclick="demanderPermissionPushNative()">✓ Activer les notifications</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 11. MODALE PERSONNALISÉE DE CONFIRMATION (PLIE TOUJOURS AU PREMIER PLAN ABSOLU) -->
+    <div class="modal-overlay" id="confirmModalOverlay" onclick="if(event.target === this) fermerModalConfirmation()">
+      <div class="confirm-modal-box" id="confirmModalBox">
+        <!-- Rempli dynamiquement par app.js -->
+      </div>
+    </div>
+
+    <!-- 8. ÉCRAN DE DÉVERROUILLAGE / CODE PIN (S'AFFICHE SI NON AUTHENTIFIÉ) -->
+    <div class="pin-overlay" id="pinScreenOverlay" style="display: none;">
+      <div class="pin-header">
+        <div class="badge-xof" style="width:44px; height:44px; font-size:14px;">XOF</div>
+        <h2 style="font-size:20px; font-weight:900; margin-top:8px;">Salma Achats</h2>
+        <p style="font-size:13px; color:#94a3b8;">Déverrouillez votre accès sécurisé</p>
+        
+        <div class="pin-user-selector">
+          <button type="button" class="pin-user-tab active salma" id="tabPinSalma" onclick="choisirRolePin('salma')">
+            <span>👤</span>
+            <span>Salma</span>
+          </button>
+          <button type="button" class="pin-user-tab" id="tabPinShopkeeper" onclick="choisirRolePin('khady')">
+            <span>🏪</span>
+            <span>Khady</span>
+          </button>
+        </div>
+
+        <div class="pin-dots-row">
+          <div class="pin-dot-circle" id="pDot1"></div>
+          <div class="pin-dot-circle" id="pDot2"></div>
+          <div class="pin-dot-circle" id="pDot3"></div>
+          <div class="pin-dot-circle" id="pDot4"></div>
+        </div>
+      </div>
+
+      <!-- Pavé numérique tactile -->
+      <div class="pin-pad-grid">
+        <button type="button" class="pin-key-btn" onclick="taperChiffrePin('1')">1</button>
+        <button type="button" class="pin-key-btn" onclick="taperChiffrePin('2')">2</button>
+        <button type="button" class="pin-key-btn" onclick="taperChiffrePin('3')">3</button>
+        <button type="button" class="pin-key-btn" onclick="taperChiffrePin('4')">4</button>
+        <button type="button" class="pin-key-btn" onclick="taperChiffrePin('5')">5</button>
+        <button type="button" class="pin-key-btn" onclick="taperChiffrePin('6')">6</button>
+        <button type="button" class="pin-key-btn" onclick="taperChiffrePin('7')">7</button>
+        <button type="button" class="pin-key-btn" onclick="taperChiffrePin('8')">8</button>
+        <button type="button" class="pin-key-btn" onclick="taperChiffrePin('9')">9</button>
+        <button type="button" class="pin-key-btn action-key" onclick="effacerToutPin()">C</button>
+        <button type="button" class="pin-key-btn" onclick="taperChiffrePin('0')">0</button>
+        <button type="button" class="pin-key-btn action-key" onclick="effacerDernierPin()">⌫</button>
+      </div>
+
+      <div class="pin-footer-help">
+        <span id="pinHelperText">Code PIN par défaut : <strong>1234</strong> (Salma) • <strong>0000</strong> (Khady)</span>
+      </div>
+    </div>
+
+    <!-- Toast message -->
+    <div class="toast-msg" id="toastMsg">Action effectuée</div>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

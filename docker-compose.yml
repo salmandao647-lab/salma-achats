@@ -1,0 +1,22 @@
+﻿services:
+  salma-achats:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: salma-achats-app
+    restart: unless-stopped
+    ports:
+      # Modifiez 3005 par le port libre de votre choix sur le VPS
+      - "3005:3000"
+    volumes:
+      # Seul ce dossier data est partagé pour stocker les comptes et achats
+      - ./data:/app/data
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+    # Isolation des ressources (évite d'impacter le reste du VPS)
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 256M
