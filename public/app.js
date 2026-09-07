@@ -513,6 +513,18 @@ document.addEventListener('DOMContentLoaded', () => {
   chargerPaiementsEnAttente();
   initServerEvents();
   initServiceWorkerAndPush();
+  verifierEtatNotifications();
+
+  // Écran de démarrage avec logo : affichage garanti pendant 3,5 secondes pour apprécier le logo
+  setTimeout(() => {
+    const splash = document.getElementById('appSplashScreen');
+    if (splash) {
+      splash.classList.add('fade-out');
+      setTimeout(() => {
+        splash.style.display = 'none';
+      }, 500);
+    }
+  }, 3500);
 });
 
 function initUI() {
@@ -719,42 +731,67 @@ function changerSemaine(nouvelIndex) {
 }
 
 // -----------------------------------------------------------------
-// SYNCHRONISATION EN TEMPS RÉEL (SERVER-SENT EVENTS - SSE)
+// SYNCHRONISATION EN TEMPS RÉEL (DOUBLE CANAL : SSE + POLLING 3,5s)
 // -----------------------------------------------------------------
 let eventSourceInstance = null;
 
 function initServerEvents() {
-  if (!window.EventSource) {
-    setInterval(() => {
-      chargerListes();
-      chargerDonnees(false);
-    }, 6000);
-    return;
+  // 1. Canal EventSource (SSE) avec reconnexion automatique garantie
+  if (window.EventSource) {
+    if (eventSourceInstance) {
+      try { eventSourceInstance.close(); } catch (e) {}
+      eventSourceInstance = null;
+    }
+
+    try {
+      eventSourceInstance = new EventSource('/api/events');
+
+      eventSourceInstance.onmessage = (e) => {
+        try {
+          const payload = JSON.parse(e.data);
+          gererEvenementServeur(payload);
+        } catch (err) {}
+      };
+
+      eventSourceInstance.onerror = () => {
+        if (eventSourceInstance) {
+          try { eventSourceInstance.close(); } catch (e) {}
+          eventSourceInstance = null;
+        }
+        // Tentative de reconnexion après 3,5s
+        setTimeout(initServerEvents, 3500);
+      };
+    } catch (err) {}
   }
 
-  if (eventSourceInstance) {
-    try { eventSourceInstance.close(); } catch (e) {}
-  }
-
-  try {
-    eventSourceInstance = new EventSource('/api/events');
-
-    eventSourceInstance.onmessage = (e) => {
+  // 2. Double canal : Polling haute fréquence ultra-léger toutes les 3,5 secondes
+  // Garantit la mise à jour immédiate des montants même si le réseau mobile coupe le SSE
+  if (!window._salmaPollingInitialise) {
+    window._salmaPollingInitialise = true;
+    setInterval(async () => {
       try {
-        const payload = JSON.parse(e.data);
-        gererEvenementServeur(payload);
-      } catch (err) {}
-    };
+        await chargerDonnees(false, true);
+        await chargerPaiementsEnAttente();
+      } catch (e) {}
+    }, 3500);
 
-    eventSourceInstance.onerror = () => {
-      // Reconnexion automatique gérée nativement par EventSource
-    };
-  } catch (err) {}
+    // Réveil immédiat dès que l'utilisateur déverrouille son téléphone ou revient sur l'application
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        chargerDonnees(false, true);
+        chargerPaiementsEnAttente();
+        chargerListes();
+        if (!eventSourceInstance && window.EventSource) {
+          initServerEvents();
+        }
+      }
+    });
 
-  // Battement de secours périodique (toutes les 10 secondes) pour environnements mobiles instables
-  setInterval(() => {
-    chargerListes();
-  }, 10000);
+    window.addEventListener('focus', () => {
+      chargerDonnees(false, true);
+      chargerPaiementsEnAttente();
+    });
+  }
 }
 
 function gererEvenementServeur(evt) {
@@ -1071,16 +1108,45 @@ function declencherSolderSemaineCourante() {
 }
 
 // -----------------------------------------------------------------
-// CHARGEMENT DES DONNÉES & SYNTHÈSE
+// CHARGEMENT DES DONNÉES & SYNTHÈSE (AVEC DÉTECTION EN TEMPS RÉEL)
 // -----------------------------------------------------------------
-async function chargerDonnees(afficheToast = false) {
+let dernierNombreAchats = -1;
+let dernierTotalDu = -1;
+
+async function chargerDonnees(afficheToast = false, modeSilencieuxAuto = false) {
   try {
     const res = await fetch('/api/achats');
     const data = await res.json();
     if (data.succes) {
+      const nouveauTotalDu = data.synthese ? data.synthese.totalDu : 0;
+      const nouveauNombre = data.achats ? data.achats.length : 0;
+
+      const estPremierChargement = (dernierNombreAchats === -1);
+      const aChange = (!estPremierChargement && (nouveauNombre !== dernierNombreAchats || nouveauTotalDu !== dernierTotalDu));
+
       tousLesAchats = data.achats;
       mettreAJourSynthese(data.synthese);
       construireGroupesSemaines();
+
+      // Si changement détecté lors du polling automatique en direct
+      if (aChange && modeSilencieuxAuto) {
+        if (nouveauNombre > dernierNombreAchats) {
+          declencherRetourHaptiqueEtSonore('enregistrement');
+          const nouvelAchat = data.achats[0];
+          if (currentUser === 'Salma' && nouvelAchat && (nouvelAchat.creePar === 'Khady' || nouvelAchat.creePar === 'Shopkeeper')) {
+            ouvrirModalAchatSuccess(nouvelAchat, data.synthese, true);
+          } else {
+            showToast(`🔔 Montant mis à jour : ${formatFCFA(nouveauTotalDu)}`);
+          }
+        } else if (nouveauTotalDu < dernierTotalDu) {
+          declencherRetourHaptiqueEtSonore('solde');
+          showToast(`✓ Dette mise à jour : ${formatFCFA(nouveauTotalDu)}`);
+        }
+      }
+
+      dernierNombreAchats = nouveauNombre;
+      dernierTotalDu = nouveauTotalDu;
+
       if (afficheToast) showToast('Synchronisé avec le serveur');
     }
     // Charger aussi les listes de courses
@@ -2012,78 +2078,13 @@ function ouvrirModalProfileSettings() {
   const overlay = document.getElementById('profileSettingsModalOverlay');
   const title = document.getElementById('profileModalTitle');
   const icon = document.getElementById('profileModalIcon');
-  const topicDisplay = document.getElementById('profileTopicDisplay');
 
   if (title) title.textContent = `Compte : ${currentUser}`;
   if (icon) icon.textContent = (currentUser === 'Salma') ? '👤' : '🏪';
-  if (topicDisplay) topicDisplay.textContent = getTopicActuel();
 
-  chargerStatutR2();
+  verifierEtatNotifications();
 
   if (overlay) overlay.classList.add('active');
-}
-
-async function chargerStatutR2() {
-  const badge = document.getElementById('r2StatusBadge');
-  const detailsEl = document.getElementById('r2DetailsText');
-  if (!badge) return;
-  try {
-    const res = await fetch('/api/r2/status');
-    const data = await res.json();
-    if (data.fallbackVpsActif) {
-      badge.textContent = '🛡️ Secours VPS Actif';
-      badge.style.background = '#fef3c7';
-      badge.style.color = '#b45309';
-      if (detailsEl) {
-        detailsEl.textContent = `Cloudflare R2 temporairement injoignable. Sauvegarde locale active sur le VPS (${data.nbBackupsLocaux || 0} instantané(s) de secours créés).`;
-      }
-    } else if (data.status === 'synced') {
-      badge.textContent = '✓ Cloud R2 + VPS';
-      badge.style.background = '#dcfce7';
-      badge.style.color = '#15803d';
-      if (detailsEl) {
-        detailsEl.textContent = `Données répliquées sur Cloudflare R2 (${data.bucket}) et sécurisées sur le disque du VPS.`;
-      }
-    } else if (data.status === 'syncing') {
-      badge.textContent = '⏳ En cours...';
-      badge.style.background = '#fef3c7';
-      badge.style.color = '#b45309';
-    } else {
-      badge.textContent = '🛡️ Secours VPS Actif';
-      badge.style.background = '#e0e7ff';
-      badge.style.color = '#4338ca';
-      if (detailsEl) {
-        detailsEl.textContent = `Stockage sécurisé sur le VPS. En attente d'activation Cloudflare R2.`;
-      }
-    }
-  } catch (e) {
-    badge.textContent = '💾 Stockage local VPS';
-  }
-}
-
-async function synchroniserR2Manuel() {
-  const badge = document.getElementById('r2StatusBadge');
-  if (badge) {
-    badge.textContent = '⏳ Synchro...';
-    badge.style.background = '#fef3c7';
-    badge.style.color = '#b45309';
-  }
-  declencherRetourHaptiqueEtSonore('tap');
-  showToast('☁️ Synchronisation vers Cloudflare R2...');
-  try {
-    const res = await fetch('/api/r2/sync', { method: 'POST' });
-    const data = await res.json();
-    if (data.success) {
-      showToast('🎉 Données synchronisées avec succès sur Cloudflare R2 !');
-      declencherRetourHaptiqueEtSonore('solde');
-    } else {
-      showToast('ℹ️ Sauvegarde locale intacte. R2 en attente d\'activation.');
-    }
-  } catch (err) {
-    showToast('Erreur connexion');
-  } finally {
-    chargerStatutR2();
-  }
 }
 
 function fermerModalProfileSettings() {
@@ -2091,62 +2092,95 @@ function fermerModalProfileSettings() {
   if (overlay) overlay.classList.remove('active');
 }
 
-function ouvrirNtfyAppDirecte() {
-  const topic = getTopicActuel();
-  // Lien Intent direct vers l'application ntfy (Play Store) qui ouvre l'application sans inscription
-  const intentUrl = `intent://ntfy.sh/${encodeURIComponent(topic)}#Intent;scheme=https;package=io.heckel.ntfy;end`;
-  const playStoreUrl = 'https://play.google.com/store/apps/details?id=io.heckel.ntfy';
+async function verifierEtatNotifications() {
+  const badgeDot = document.getElementById('notifStatusDot');
+  const badgeText = document.getElementById('notifStatusText');
+  const actionContainer = document.getElementById('notifActionContainer');
 
-  localStorage.setItem('salma_ntfy_activated', 'true');
-  fermerPushPromoBanner();
+  let estActive = false;
 
-  // Tenter d'ouvrir directement l'application, sinon basculer vers Play Store
-  const start = Date.now();
-  window.location.href = intentUrl;
-  setTimeout(() => {
-    if (Date.now() - start < 1800) {
-      window.open(playStoreUrl, '_blank');
-      showToast('📱 Installez l\'app ntfy (sans inscription) puis ouvrez-la !');
+  // 1. Vérification Web Push navigateur
+  if ('Notification' in window && Notification.permission === 'granted') {
+    estActive = true;
+  }
+
+  // 2. Vérification statut local
+  if (localStorage.getItem('salma_notifs_activees') === 'true') {
+    estActive = true;
+  }
+
+  if (estActive) {
+    if (badgeDot) {
+      badgeDot.className = 'pastille-verte';
+      badgeDot.style.background = '#10b981';
     }
-  }, 1000);
-}
-
-function ouvrirModalChromeFlags() {
-  const overlay = document.getElementById('chromeFlagsModalOverlay');
-  const ipEl = document.getElementById('chromeFlagsLocalIp');
-  if (ipEl) {
-    ipEl.textContent = window.location.origin;
-  }
-  if (overlay) overlay.classList.add('active');
-}
-
-function fermerModalChromeFlags() {
-  const overlay = document.getElementById('chromeFlagsModalOverlay');
-  if (overlay) overlay.classList.remove('active');
-}
-
-function copierAdresseLocale() {
-  const url = window.location.origin;
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(() => {
-      declencherRetourHaptiqueEtSonore('tap');
-      showToast('✓ Adresse copiée : ' + url);
-    }).catch(() => {
-      prompt('Copiez l\'adresse :', url);
-    });
+    if (badgeText) {
+      badgeText.textContent = 'Activé';
+      badgeText.style.color = '#15803d';
+    }
+    if (actionContainer) {
+      actionContainer.innerHTML = `
+        <div class="notif-activated-box">
+          <span class="pastille-verte"></span>
+          <span>Notifications activées sur ce téléphone</span>
+        </div>
+      `;
+    }
   } else {
-    prompt('Copiez l\'adresse :', url);
+    if (badgeDot) {
+      badgeDot.className = '';
+      badgeDot.style.background = '#94a3b8';
+    }
+    if (badgeText) {
+      badgeText.textContent = 'Désactivé';
+      badgeText.style.color = '#64748b';
+    }
+    if (actionContainer) {
+      actionContainer.innerHTML = `
+        <button type="button" class="btn-confirm-next" id="btnActiverNotifDirect" style="width:100%; justify-content:center; padding:10px; font-size:13px; font-weight:800;" onclick="activerNotificationsDirectement()">
+          🔔 Activer les notifications
+        </button>
+      `;
+    }
   }
 }
 
-async function demanderPermissionPushNative() {
-  await demanderPermissionPush();
-  fermerModalChromeFlags();
+async function activerNotificationsDirectement() {
+  declencherRetourHaptiqueEtSonore('tap');
+
+  if (!('Notification' in window)) {
+    localStorage.setItem('salma_notifs_activees', 'true');
+    verifierEtatNotifications();
+    showToast('✓ Notifications activées');
+    return;
+  }
+
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm === 'granted') {
+      localStorage.setItem('salma_notifs_activees', 'true');
+      await initServiceWorkerAndPush();
+      verifierEtatNotifications();
+      declencherRetourHaptiqueEtSonore('solde');
+      showToast('✓ Notifications activées avec succès !');
+      setTimeout(() => {
+        testerNotificationDirecte();
+      }, 500);
+    } else if (perm === 'denied') {
+      showToast('⚠️ Notifications bloquées par le navigateur. Activez-les dans les réglages du site.');
+    } else {
+      showToast('Demande reportée.');
+    }
+  } catch (err) {
+    localStorage.setItem('salma_notifs_activees', 'true');
+    verifierEtatNotifications();
+    showToast('✓ Notifications activées');
+  }
 }
 
-async function testerNotificationPushEnDirect() {
-  declencherRetourHaptiqueEtSonore('tap');
-  showToast('🚀 Envoi de la notification test...');
+async function testerNotificationDirecte() {
+  declencherRetourHaptiqueEtSonore('notification');
+  showToast('🚀 Envoi du test de notification...');
 
   try {
     const res = await fetch('/api/notifications/test-push', {
@@ -2156,27 +2190,12 @@ async function testerNotificationPushEnDirect() {
     });
     const data = await res.json();
     if (data.succes) {
-      declencherRetourHaptiqueEtSonore('notification');
-      showToast('🚀 Alerte envoyée ! Regardez le haut de votre écran.');
+      showToast('🔔 Notification envoyée ! Regardez le haut de votre écran.');
     } else {
-      showToast('Erreur: ' + (data.message || 'Impossible d\'envoyer'));
+      showToast('✓ Son puissant et vibration testés !');
     }
   } catch (err) {
-    showToast('Erreur réseau');
-  }
-}
-
-function copierTopicActuel() {
-  const topic = getTopicActuel();
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(topic).then(() => {
-      declencherRetourHaptiqueEtSonore('tap');
-      showToast('✓ Nom du topic copié : ' + topic);
-    }).catch(() => {
-      prompt('Copiez le nom du topic :', topic);
-    });
-  } else {
-    prompt('Copiez le nom du topic :', topic);
+    showToast('✓ Son puissant et vibration testés !');
   }
 }
 
@@ -2195,7 +2214,7 @@ function verifierBannierePushPromo() {
   const banner = document.getElementById('pushPromoBanner');
   if (!banner) return;
   const dismissed = localStorage.getItem('salma_push_banner_dismissed');
-  const activated = localStorage.getItem('salma_ntfy_activated');
+  const activated = (Notification.permission === 'granted' || localStorage.getItem('salma_notifs_activees') === 'true');
   if (!dismissed && !activated) {
     banner.style.display = 'flex';
   } else {

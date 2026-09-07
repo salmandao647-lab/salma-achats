@@ -1,11 +1,13 @@
-﻿// Service Worker pour Salma Achats — Notifications Push Hors Connexion & PWA
-const CACHE_NAME = 'salma-achats-v5';
+// Service Worker pour Salma Achats — Notifications Push Hors Connexion & PWA
+const CACHE_NAME = 'salma-achats-v6';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
   '/style.css',
   '/app.js',
-  '/manifest.json'
+  '/manifest.json',
+  '/icon-192.png',
+  '/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -65,9 +67,9 @@ self.addEventListener('push', (event) => {
   const title = data.title || 'Salma Achats';
   const options = {
     body: data.body || 'Mise à jour dans votre carnet d\'achats',
-    icon: 'data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'50\' r=\'48\' fill=\'%2316a34a\'/><text x=\'50\' y=\'60\' font-size=\'32\' font-family=\'sans-serif\' font-weight=\'900\' fill=\'%23ffffff\' text-anchor=\\'middle\'>XOF</text></svg>',
-    badge: 'data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'50\' r=\'48\' fill=\'%2316a34a\'/><text x=\'50\' y=\'60\' font-size=\'32\' font-family=\'sans-serif\' font-weight=\'900\' fill=\'%23ffffff\' text-anchor=\\'middle\'>XOF</text></svg>',
-    vibrate: [200, 100, 200, 100, 250],
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    vibrate: [250, 100, 250, 100, 300],
     data: data.data || { url: '/' },
     requireInteraction: true,
     tag: 'salma-achats-notif-' + Date.now()

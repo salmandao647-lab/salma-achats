@@ -8,10 +8,27 @@
   <title>Salma Achats</title>
   
   <link rel="stylesheet" href="style.css" />
-  <link rel="manifest" href="manifest.json" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%2316a34a'/><text x='50' y='60' font-size='32' font-family='sans-serif' font-weight='900' fill='%23ffffff' text-anchor='middle'>XOF</text></svg>" />
 </head>
 <body>
+  <!-- ÉCRAN DE DÉMARRAGE AVEC LOGO (DURÉE 3,5 SECONDES) -->
+  <div class="splash-screen-overlay" id="appSplashScreen">
+    <div class="splash-content">
+      <div class="splash-logo-circle">
+        <span class="splash-logo-text">XOF</span>
+      </div>
+      <h1 class="splash-title">Salma Achats</h1>
+      <p class="splash-subtitle">Carnet d'Achats & Règlements Wave</p>
+      <div class="splash-loader-bar">
+        <div class="splash-loader-progress"></div>
+      </div>
+      <span class="splash-currency-badge">Franc CFA (FCFA)</span>
+    </div>
+  </div>
+
   <div class="app-container">
     
     <!-- 1. BARRE SUPÉRIEURE ÉPURÉE -->
@@ -341,130 +358,68 @@
       </div>
     </div>
 
-    <!-- 10. MODALE PARAMÈTRES & NOTIFICATIONS TÉLÉPHONE (VOLET ANDROID HORS APPLICATION) -->
+    <!-- 10. MODALE PARAMÈTRES & NOTIFICATIONS TÉLÉPHONE (SIMPLIFIÉE & ÉPURÉE) -->
     <div class="modal-overlay" id="profileSettingsModalOverlay" onclick="if(event.target === this) fermerModalProfileSettings()">
       <div class="confirm-modal-box" style="max-height:88vh; overflow-y:auto; text-align:left;">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:8px; margin-bottom:10px;">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span style="font-size:22px;" id="profileModalIcon">👤</span>
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-size:24px;" id="profileModalIcon">👤</span>
             <div>
-              <h3 style="font-size:16px; font-weight:800; margin:0;" id="profileModalTitle">Compte : Salma</h3>
-              <span style="font-size:11px; color:#64748b;" id="profileModalSubtitle">Paramètres & alertes mobiles</span>
+              <h3 style="font-size:16px; font-weight:800; margin:0;" id="profileModalTitle">Compte : Khady</h3>
+              <span style="font-size:11px; color:#64748b;" id="profileModalSubtitle">Paramètres du carnet</span>
             </div>
           </div>
-          <button type="button" class="btn-confirm-cancel" style="padding:4px 8px; font-size:11px;" onclick="fermerModalProfileSettings()">← Retour</button>
+          <button type="button" class="btn-confirm-cancel" style="padding:5px 12px; font-size:12px; font-weight:700;" onclick="fermerModalProfileSettings()">← Retour</button>
         </div>
 
-        <!-- SECTION NOTIFICATIONS MOBILES DU TÉLÉPHONE (SMS / VOLET ANDROID) -->
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-bottom:12px;">
-          <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
-            <span style="font-size:18px;">📲</span>
-            <span style="font-size:13px; font-weight:800; color:#0f172a;">Alertes Hors Application (Volet Android)</span>
+        <!-- SECTION NOTIFICATIONS UNIQUE & SIMPLE -->
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:14px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:20px;">🔔</span>
+              <span style="font-size:14px; font-weight:800; color:#0f172a;">Notifications du Téléphone</span>
+            </div>
+            <!-- Pastille d'état dynamique -->
+            <div id="notifStatusBadge" style="display:flex; align-items:center; gap:6px; font-size:11px; font-weight:800; padding:3px 8px; border-radius:20px; background:#f1f5f9; color:#64748b;">
+              <span id="notifStatusDot" style="width:8px; height:8px; border-radius:50%; background:#94a3b8; display:inline-block;"></span>
+              <span id="notifStatusText">Désactivé</span>
+            </div>
           </div>
-          <p style="font-size:11px; color:#475569; margin:0 0 10px 0; line-height:1.4;">
-            Recevez chaque achat comme un <strong>SMS</strong> avec son et vibreur, même si <strong>l'application est fermée</strong>.
+
+          <p style="font-size:12px; color:#475569; margin:0 0 12px 0; line-height:1.4;">
+            Recevez chaque nouvel achat et règlement directement sur votre téléphone avec son et vibration, même si l'application est fermée.
           </p>
 
-          <div style="display:flex; flex-direction:column; gap:8px;">
-            <!-- CONTOURNEMENT 1 : APP NTFY PLAY STORE SANS AUCUNE INSCRIPTION -->
-            <button type="button" class="btn-confirm-next" style="width:100%; justify-content:center; background:#059669;" onclick="ouvrirNtfyAppDirecte()">
-              📱 1. Via l'App ntfy (Play Store — ZÉRO Inscription)
-            </button>
-            <div style="font-size:10px; color:#059669; font-weight:600; margin-top:-4px; padding:0 4px;">
-              ✓ <em>Aucun compte, email ou mot de passe requis dans l'application !</em>
-            </div>
-
-            <!-- CONTOURNEMENT 2 : DIRECT CHROME SANS APPLICATION -->
-            <button type="button" class="btn-confirm-cancel" style="width:100%; justify-content:center; color:#2563eb; border-color:#bfdbfe; background:#eff6ff;" onclick="ouvrirModalChromeFlags()">
-              🌐 2. Sans installer d'application (Chrome Android)
-            </button>
-
-            <!-- BOUTON DE TEST EN DIRECT -->
-            <button type="button" class="btn-confirm-cancel" style="width:100%; justify-content:center; color:#7c3aed; border-color:#ddd6fe; background:#f5f3ff;" onclick="testerNotificationPushEnDirect()">
-              🚀 3. Tester la notification en direct sur mon mobile
+          <!-- Bouton d'action dynamique (activé ou pastille verte) -->
+          <div id="notifActionContainer">
+            <button type="button" class="btn-confirm-next" id="btnActiverNotifDirect" style="width:100%; justify-content:center; padding:10px; font-size:13px; font-weight:800;" onclick="activerNotificationsDirectement()">
+              🔔 Activer les notifications
             </button>
           </div>
 
-          <div style="margin-top:10px; padding:6px 8px; background:#ffffff; border:1px dashed #cbd5e1; border-radius:6px; font-size:11px; color:#64748b; display:flex; justify-content:space-between; align-items:center;">
-            <span>Topic dédié : <strong id="profileTopicDisplay" style="color:#0f172a;">salma_achats_notifs_salma</strong></span>
-            <button type="button" style="border:none; background:none; color:#2563eb; font-size:11px; font-weight:700; cursor:pointer;" onclick="copierTopicActuel()">Copier</button>
-          </div>
-        </div>
-
-        <!-- SECTION SAUVEGARDE CLOUD CLOUDFLARE R2 -->
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-bottom:12px;">
-          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
-            <div style="display:flex; align-items:center; gap:6px;">
-              <span style="font-size:18px;">☁️</span>
-              <span style="font-size:13px; font-weight:800; color:#0f172a;">Sauvegarde Cloudflare R2</span>
-            </div>
-            <span id="r2StatusBadge" style="font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px; background:#e2e8f0; color:#475569;">Vérification...</span>
-          </div>
-          <p style="font-size:11px; color:#475569; margin:0 0 8px 0; line-height:1.4;" id="r2DetailsText">
-            Vos carnets, dettes et paiements sont sauvegardés sur le VPS local et répliqués sur Cloudflare R2.
-          </p>
-          <div style="display:flex; gap:6px;">
-            <button type="button" class="btn-confirm-cancel" style="flex:1; justify-content:center; font-size:11px; padding:6px;" onclick="synchroniserR2Manuel()">
-              🔄 Sauvegarder vers R2
+          <!-- Bouton de test simple -->
+          <div style="margin-top:8px;">
+            <button type="button" class="btn-confirm-cancel" style="width:100%; justify-content:center; font-size:11px; padding:7px; color:#475569;" onclick="testerNotificationDirecte()">
+              🚀 Tester la sonnerie et la notification
             </button>
           </div>
         </div>
 
-        <!-- AUTRES OPTIONS DU COMPTE -->
-        <div style="display:flex; flex-direction:column; gap:6px;">
-          <button type="button" class="btn-confirm-cancel" style="width:100%; justify-content:center; color:#0f172a;" onclick="fermerModalProfileSettings(); ouvrirModalChangePin();">
+        <!-- OPTIONS DU COMPTE -->
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button type="button" class="btn-confirm-cancel" style="width:100%; justify-content:center; color:#0f172a; padding:10px; font-size:13px;" onclick="fermerModalProfileSettings(); ouvrirModalChangePin();">
             🔒 Modifier mon code PIN
           </button>
-          <button type="button" class="btn-confirm-cancel" style="width:100%; justify-content:center; color:#0f172a;" onclick="testerVibrationEtSonProfil()">
-            📳 Tester le son puissant et le vibreur
+          <button type="button" class="btn-confirm-cancel" style="width:100%; justify-content:center; color:#0f172a; padding:10px; font-size:13px;" onclick="testerVibrationEtSonProfil()">
+            🔊 Tester le son puissant et le vibreur
           </button>
-          <button type="button" class="btn-confirm-cancel" style="width:100%; justify-content:center; color:#b91c1c; border-color:#fecaca;" onclick="fermerModalProfileSettings(); deconnecterUtilisateur();">
-            🔄 Déconnexion (Changer de profil)
+          <button type="button" class="btn-confirm-cancel" style="width:100%; justify-content:center; color:#b91c1c; border-color:#fecaca; background:#fff5f5; padding:10px; font-size:13px;" onclick="fermerModalProfileSettings(); deconnecterUtilisateur();">
+            🔄 Déconnexion (Changer d'utilisateur)
           </button>
         </div>
 
-        <div style="margin-top:12px; text-align:center;">
-          <button type="button" class="btn-confirm-cancel" style="width:100%;" onclick="fermerModalProfileSettings()">← Retour</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 11. MODALE GUIDE CHROME FLAGS SANS APPLICATION NI INSCRIPTION -->
-    <div class="modal-overlay" id="chromeFlagsModalOverlay" onclick="if(event.target === this) fermerModalChromeFlags()">
-      <div class="confirm-modal-box" style="max-height:88vh; overflow-y:auto; text-align:left;">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:8px; margin-bottom:10px;">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span style="font-size:22px;">🌐</span>
-            <h3 style="font-size:16px; font-weight:800; margin:0;">Notifications Chrome Directes</h3>
-          </div>
-          <button type="button" class="btn-confirm-cancel" style="padding:4px 8px; font-size:11px;" onclick="fermerModalChromeFlags()">← Retour</button>
-        </div>
-
-        <p style="font-size:12px; color:#334155; line-height:1.5; margin-bottom:10px;">
-          Pour recevoir les notifications directement dans Chrome sans installer aucune application et sans créer de compte :
-        </p>
-
-        <ol style="font-size:12px; color:#1e293b; padding-left:18px; line-height:1.6; margin-bottom:12px;">
-          <li>Dans un nouvel onglet Chrome sur votre téléphone, ouvrez :<br>
-            <code style="background:#f1f5f9; padding:2px 6px; border-radius:4px; font-weight:700; color:#2563eb;">chrome://flags</code>
-          </li>
-          <li>Recherchez : <strong>insecure</strong></li>
-          <li>Activez <strong>"Insecure origins treated as secure"</strong> et collez l'adresse de l'application :<br>
-            <div style="display:flex; gap:6px; margin:6px 0; align-items:center;">
-              <code style="background:#f1f5f9; padding:4px 6px; border-radius:4px; font-weight:700; font-size:11px;" id="chromeFlagsLocalIp">http://192.168.1.5:3000</code>
-              <button type="button" class="btn-confirm-next" style="padding:4px 8px; font-size:11px;" onclick="copierAdresseLocale()">Copier</button>
-            </div>
-          </li>
-          <li>Appuyez sur <strong>"Relaunch"</strong> en bas de Chrome.</li>
-        </ol>
-
-        <p style="font-size:11px; color:#059669; font-weight:700; background:#ecfdf5; padding:8px; border-radius:6px; margin-bottom:12px;">
-          ✓ Dès la réouverture, Chrome vous demandera simplement "Autoriser les notifications" et vous recevrez tout directement en arrière-plan !
-        </p>
-
-        <div class="confirm-actions">
-          <button type="button" class="btn-confirm-cancel" onclick="fermerModalChromeFlags()">← Retour</button>
-          <button type="button" class="btn-confirm-next success" onclick="demanderPermissionPushNative()">✓ Activer les notifications</button>
+        <div style="margin-top:14px; text-align:center;">
+          <button type="button" class="btn-confirm-cancel" style="width:100%; justify-content:center;" onclick="fermerModalProfileSettings()">← Retour</button>
         </div>
       </div>
     </div>

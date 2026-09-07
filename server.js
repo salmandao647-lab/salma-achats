@@ -113,7 +113,7 @@ if (!vapidKeys || !vapidKeys.publicKey || !vapidKeys.privateKey) {
 }
 if (webpush && vapidKeys && vapidKeys.publicKey && vapidKeys.privateKey) {
   try {
-    webpush.setVapidDetails('mailto:salma@achats.local', vapidKeys.publicKey, vapidKeys.privateKey);
+    webpush.setVapidDetails('mailto:admin@salma-achats.com', vapidKeys.publicKey, vapidKeys.privateKey);
   } catch (e) {}
 }
 
@@ -315,7 +315,7 @@ function diffuserEvenement(type, payload = {}) {
   }
 }
 
-// Heartbeat pour maintenir active la connexion sur mobile / Wi-Fi
+// Heartbeat pour maintenir active la connexion sur mobile / Wi-Fi / Cloudflare Tunnel
 setInterval(() => {
   for (const client of sseClients) {
     try {
@@ -324,7 +324,7 @@ setInterval(() => {
       sseClients.delete(client);
     }
   }
-}, 25000);
+}, 12000);
 
 const server = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -340,14 +340,21 @@ const server = http.createServer(async (req, res) => {
   const pathname = parsedUrl.pathname;
   const userRoleHeader = (req.headers['x-user-role'] || '').toLowerCase();
 
-  // Flux d'événements temps réel (Server-Sent Events)
+  // Flux d'événements temps réel (Server-Sent Events) optimisé pour Cloudflare Tunnel & Mobile
   if (req.method === 'GET' && pathname === '/api/events') {
     res.writeHead(200, {
       'Content-Type': 'text/event-stream; charset=utf-8',
       'Cache-Control': 'no-cache, no-transform',
       'Connection': 'keep-alive',
+      'X-Accel-Buffering': 'no',
+      'Content-Encoding': 'none',
       'Access-Control-Allow-Origin': '*'
     });
+    if (typeof res.flushHeaders === 'function') {
+      res.flushHeaders();
+    }
+    // Padding 2KB pour forcer Cloudflare Tunnel, Nginx et les proxies mobiles à vider leur tampon immédiatement
+    res.write(':\n' + ' '.repeat(2048) + '\n\n');
     res.write(`data: ${JSON.stringify({ type: 'connecte', message: 'SSE prêt' })}\n\n`);
     sseClients.add(res);
 
