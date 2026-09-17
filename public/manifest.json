@@ -1,6 +1,6 @@
 {
-  "name": "Salma Achats",
-  "short_name": "Salma Achats",
+  "name": "Achats-Salma",
+  "short_name": "Achats-Salma",
   "description": "Carnet d'achats à crédit simple et sérieux avec calcul en FCFA",
   "start_url": "./index.html",
   "display": "standalone",

@@ -499,6 +499,7 @@ function appliquerRoleInterface() {
     verifierAlertesShopkeeper();
   }
   mettreAJourBandeauxPaiement();
+  mettreAJourAffichageCompteAchat();
 }
 
 // -----------------------------------------------------------------
@@ -511,9 +512,11 @@ document.addEventListener('DOMContentLoaded', () => {
   verifierAuthentificationInitiale();
   chargerDonnees();
   chargerPaiementsEnAttente();
+  chargerCompteAchat();
   initServerEvents();
   initServiceWorkerAndPush();
   verifierEtatNotifications();
+  initPwaInstallPrompt();
 
   // Écran de démarrage avec logo : affichage garanti pendant 3,5 secondes pour apprécier le logo
   setTimeout(() => {
@@ -870,6 +873,37 @@ function gererEvenementServeur(evt) {
           ouvrirPopupHistorique();
         }
       }
+      chargerCompteAchat();
+      break;
+
+    case 'demande_credit_creee':
+      chargerCompteAchat();
+      if (currentUser === 'Khady' || currentUser === 'Shopkeeper') {
+        declencherRetourHaptiqueEtSonore('notification');
+        showToast(`💳 Salma demande un rechargement de ${formatFCFA(evt.demande.montant)} (${evt.demande.moyenPaiement || 'Wave'}) !`);
+      }
+      break;
+
+    case 'credit_compte_valide':
+      chargerCompteAchat();
+      declencherRetourHaptiqueEtSonore('solde');
+      fermerModalCompteEpuiseCritical();
+      if (currentUser === 'Salma') {
+        showToast(`🎉 Compte Achat crédité de ${formatFCFA(evt.montantCredite)} par Khady !`);
+      }
+      break;
+
+    case 'compte_achat_epuise':
+      chargerCompteAchat();
+      declencherRetourHaptiqueEtSonore('notification');
+      ouvrirModalCompteEpuiseCritical(evt.message);
+      break;
+
+    case 'demande_credit_refusee':
+      chargerCompteAchat();
+      if (currentUser === 'Salma') {
+        showToast(`⚠️ Demande de rechargement non validée par Khady.`);
+      }
       break;
   }
 }
@@ -1128,6 +1162,11 @@ async function chargerDonnees(afficheToast = false, modeSilencieuxAuto = false) 
       mettreAJourSynthese(data.synthese);
       construireGroupesSemaines();
 
+      if (data.compteAchat) {
+        compteAchatActuel.solde = Number(data.compteAchat.solde || 0);
+        mettreAJourAffichageCompteAchat();
+      }
+
       // Si changement détecté lors du polling automatique en direct
       if (aChange && modeSilencieuxAuto) {
         if (nouveauNombre > dernierNombreAchats) {
@@ -1305,6 +1344,11 @@ async function enregistrerAchat() {
     return;
   }
 
+  if (currentUser === 'Salma' && compteAchatActuel && Number(compteAchatActuel.solde) <= 0) {
+    ouvrirModalCompteEpuiseCritical('Votre Compte Achat est à <strong>0 FCFA</strong>. Salma ne peut pas acheter tant qu\'une recharge n\'est pas validée par Khady.');
+    return;
+  }
+
   const descInput = document.getElementById('achatDesc');
   const dateInput = document.getElementById('achatDate');
   const description = (descInput && descInput.value.trim()) ? descInput.value.trim() : 'Achat à crédit';
@@ -1356,8 +1400,13 @@ async function enregistrerAchat() {
       construireGroupesSemaines();
       semaineIndexCourant = 0;
       mettreAJourAffichageSemaine();
+      chargerCompteAchat();
     } else {
-      showToast('Erreur : ' + (data.message || 'Impossible d\'enregistrer'));
+      if (data.compteAchatEpuise) {
+        ouvrirModalCompteEpuiseCritical(data.message);
+      } else {
+        showToast('Erreur : ' + (data.message || 'Impossible d\'enregistrer'));
+      }
     }
   } catch (err) {
     showToast('Erreur de connexion');
@@ -1433,6 +1482,10 @@ function afficherListesSalma() {
 
 // Modal Salma composer sa liste
 function ouvrirModalListeSalma() {
+  if (currentUser === 'Salma' && compteAchatActuel && Number(compteAchatActuel.solde) <= 0) {
+    ouvrirModalCompteEpuiseCritical('Votre Compte Achat est à <strong>0 FCFA</strong>. Salma ne peut pas commander tant qu\'une recharge n\'a pas été validée par Khady.');
+    return;
+  }
   salmaDraftArticles = [];
   mettreAJourDraftArticlesSalma();
   const input = document.getElementById('newArticleInput');
@@ -1535,7 +1588,12 @@ async function confirmerEtEnvoyerListe() {
           afficherListesSalma();
         } else {
           fermerModalConfirmation();
-          showToast('❌ ' + (data.message || 'Erreur lors de l\'envoi'));
+          if (data.compteAchatEpuise) {
+            fermerModalListeSalma();
+            ouvrirModalCompteEpuiseCritical(data.message);
+          } else {
+            showToast('❌ ' + (data.message || 'Erreur lors de l\'envoi'));
+          }
         }
       } catch (e) {
         fermerModalConfirmation();
@@ -2040,6 +2098,7 @@ async function initServiceWorkerAndPush() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           role: currentUser.toLowerCase(),
+          roles: ['salma', 'khady', 'shopkeeper', 'tous'],
           subscription: sub
         })
       });
@@ -2219,5 +2278,414 @@ function verifierBannierePushPromo() {
     banner.style.display = 'flex';
   } else {
     banner.style.display = 'none';
+  }
+}
+
+// -----------------------------------------------------------------
+// 12. GESTION DE L'INSTALLATION PWA PERSONNALISÉE (ACHATS-SALMA)
+// -----------------------------------------------------------------
+let deferredPwaPrompt = null;
+
+function initPwaInstallPrompt() {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPwaPrompt = e;
+    const isDismissed = sessionStorage.getItem('pwa_prompt_dismissed');
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (!isDismissed && !isStandalone) {
+      setTimeout(() => {
+        ouvrirModalPwaInstall();
+      }, 1500);
+    }
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPwaPrompt = null;
+    localStorage.setItem('pwa_installed', 'true');
+    fermerModalPwaInstall();
+    showToast('✓ Application Achats-Salma installée avec succès !');
+    declencherRetourHaptiqueEtSonore('solde');
+    if ('Notification' in window && Notification.permission === 'default') {
+      setTimeout(() => {
+        activerNotificationsDirectement();
+      }, 1000);
+    }
+  });
+
+  // Déclenchement automatique de l'invite sur le domaine Cloudflare si non encore installée
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const isDismissed = sessionStorage.getItem('pwa_prompt_dismissed');
+  if (!isStandalone && !isDismissed && location.protocol === 'https:') {
+    setTimeout(() => {
+      ouvrirModalPwaInstall();
+    }, 2000);
+  }
+}
+
+function ouvrirModalPwaInstall() {
+  const overlay = document.getElementById('pwaInstallModalOverlay');
+  if (overlay) {
+    overlay.style.display = 'flex';
+    overlay.classList.add('active');
+  }
+}
+
+function fermerModalPwaInstall() {
+  const overlay = document.getElementById('pwaInstallModalOverlay');
+  if (overlay) {
+    overlay.style.display = 'none';
+    overlay.classList.remove('active');
+  }
+  sessionStorage.setItem('pwa_prompt_dismissed', 'true');
+}
+
+async function declencherInstallationPwa() {
+  declencherRetourHaptiqueEtSonore('tap');
+  if (deferredPwaPrompt) {
+    deferredPwaPrompt.prompt();
+    const choiceResult = await deferredPwaPrompt.userChoice;
+    if (choiceResult && choiceResult.outcome === 'accepted') {
+      showToast('✓ Installation acceptée !');
+    }
+    deferredPwaPrompt = null;
+    fermerModalPwaInstall();
+  } else {
+    fermerModalPwaInstall();
+    showToast('💡 Pour installer : ouvrez le menu de votre navigateur (⋮) puis "Ajouter à l\'écran d\'accueil"');
+  }
+
+  // Couplage avec autorisation push pour alertes dans le tiroir Android
+  if ('Notification' in window && Notification.permission !== 'granted') {
+    setTimeout(() => {
+      activerNotificationsDirectement();
+    }, 800);
+  }
+}
+
+// -----------------------------------------------------------------
+// 13. GESTION DU COMPTE ACHAT CRÉDITÉ / PRÉPAYÉ
+// -----------------------------------------------------------------
+let compteAchatActuel = { solde: 0, demandes: [], mouvements: [] };
+
+async function chargerCompteAchat() {
+  try {
+    const res = await fetch('/api/compte-achat');
+    const data = await res.json();
+    if (data.succes) {
+      compteAchatActuel = {
+        solde: Number(data.solde || 0),
+        demandes: Array.isArray(data.demandes) ? data.demandes : [],
+        mouvements: Array.isArray(data.mouvements) ? data.mouvements : []
+      };
+      mettreAJourAffichageCompteAchat();
+    }
+  } catch (err) {
+    console.error('Erreur chargement compte achat:', err);
+  }
+}
+
+function mettreAJourAffichageCompteAchat() {
+  const isSalma = (currentUser === 'Salma');
+  const solde = Number(compteAchatActuel.solde || 0);
+
+  // Valeur du solde
+  const soldeEl = document.getElementById('compteAchatVal');
+  if (soldeEl) soldeEl.textContent = formatNombre(solde);
+
+  // Badge d'état
+  const badge = document.getElementById('compteAchatBadge');
+  const badgeText = document.getElementById('compteAchatBadgeText');
+  if (badge && badgeText) {
+    if (solde > 0) {
+      badge.className = 'compte-achat-badge-ok';
+      badgeText.textContent = 'Actif';
+    } else {
+      badge.className = 'compte-achat-badge-danger';
+      badgeText.textContent = 'Épuisé (0 FCFA)';
+    }
+  }
+
+  // Bannière d'alerte solde 0 FCFA
+  const bannerEpuise = document.getElementById('compteEpuiseAlertBanner');
+  const noticeText = document.getElementById('compteEpuiseNoticeText');
+  if (bannerEpuise) {
+    if (solde <= 0) {
+      bannerEpuise.style.display = 'flex';
+      if (noticeText) {
+        noticeText.textContent = isSalma 
+          ? 'Vos commandes sont suspendues. Rechargez votre compte pour continuer.'
+          : 'Le solde de Salma est à 0 FCFA. Validez sa demande de crédit pour la débloquer.';
+      }
+    } else {
+      bannerEpuise.style.display = 'none';
+    }
+  }
+
+  // Boutons selon le rôle
+  const btnRecharger = document.getElementById('btnRechargerCompte');
+  const btnKhadyDemandes = document.getElementById('btnKhadyDemandesCredit');
+  const badgeNbDemandes = document.getElementById('nbDemandesCreditBadge');
+
+  const demandesEnAttente = (compteAchatActuel.demandes || []).filter(d => d.statut === 'en_attente');
+
+  if (isSalma) {
+    if (btnRecharger) btnRecharger.style.display = 'inline-flex';
+    if (btnKhadyDemandes) btnKhadyDemandes.style.display = 'none';
+  } else {
+    // Profil Khady / Shopkeeper
+    if (btnRecharger) btnRecharger.style.display = 'none';
+    if (btnKhadyDemandes) {
+      btnKhadyDemandes.style.display = 'inline-flex';
+      if (badgeNbDemandes) badgeNbDemandes.textContent = demandesEnAttente.length;
+      if (demandesEnAttente.length > 0) {
+        btnKhadyDemandes.style.background = '#dc2626';
+        btnKhadyDemandes.style.color = '#ffffff';
+        btnKhadyDemandes.style.borderColor = '#b91c1c';
+      } else {
+        btnKhadyDemandes.style.background = '#ffffff';
+        btnKhadyDemandes.style.color = '#1e293b';
+        btnKhadyDemandes.style.borderColor = '#e2e8f0';
+      }
+    }
+  }
+}
+
+// Modale Rechargement (Salma)
+function ouvrirModalRechargeCompte() {
+  declencherRetourHaptiqueEtSonore('tap');
+  const input = document.getElementById('inputRechargeMontant');
+  if (input && (!input.value || Number(input.value) <= 0)) {
+    input.value = '10000';
+  }
+  const overlay = document.getElementById('rechargeModalOverlay');
+  if (overlay) {
+    overlay.style.display = 'flex';
+    overlay.classList.add('active');
+  }
+}
+
+function fermerModalRechargeCompte() {
+  const overlay = document.getElementById('rechargeModalOverlay');
+  if (overlay) {
+    overlay.style.display = 'none';
+    overlay.classList.remove('active');
+  }
+}
+
+function selectionnerMontantRecharge(montant) {
+  declencherRetourHaptiqueEtSonore('tap');
+  const input = document.getElementById('inputRechargeMontant');
+  if (input) input.value = montant;
+}
+
+async function soumettreDemandeRecharge() {
+  declencherRetourHaptiqueEtSonore('tap');
+  const input = document.getElementById('inputRechargeMontant');
+  const montant = Number(input ? input.value : 0);
+
+  if (!montant || montant <= 0) {
+    showToast('⚠️ Veuillez saisir un montant supérieur à 0 FCFA');
+    return;
+  }
+
+  const radioMoyen = document.querySelector('input[name="rechargeMoyen"]:checked');
+  const moyenPaiement = radioMoyen ? radioMoyen.value : 'Wave';
+
+  const btn = document.getElementById('btnEnvoyerDemandeCredit');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Envoi en cours...';
+  }
+
+  try {
+    const res = await fetch('/api/compte-achat/demande', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-user-role': currentUser.toLowerCase()
+      },
+      body: JSON.stringify({
+        montant,
+        moyenPaiement,
+        demandePar: currentUser
+      })
+    });
+
+    const data = await res.json();
+    if (data.succes) {
+      declencherRetourHaptiqueEtSonore('solde');
+      fermerModalRechargeCompte();
+      showToast(`✓ Demande de crédit de ${formatFCFA(montant)} transmise à Khady !`);
+      await chargerCompteAchat();
+    } else {
+      showToast('❌ ' + (data.message || 'Erreur lors de la demande'));
+    }
+  } catch (err) {
+    showToast('❌ Erreur de communication avec le serveur');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '🚀 Envoyer la demande à Khady';
+    }
+  }
+}
+
+// Modale Validation des demandes de crédit (Khady)
+function ouvrirModalValidationCreditKhady() {
+  declencherRetourHaptiqueEtSonore('tap');
+  afficherDemandesCreditKhady();
+  const overlay = document.getElementById('khadyCreditModalOverlay');
+  if (overlay) {
+    overlay.style.display = 'flex';
+    overlay.classList.add('active');
+  }
+}
+
+function fermerModalValidationCreditKhady() {
+  const overlay = document.getElementById('khadyCreditModalOverlay');
+  if (overlay) {
+    overlay.style.display = 'none';
+    overlay.classList.remove('active');
+  }
+}
+
+function afficherDemandesCreditKhady() {
+  const container = document.getElementById('listeDemandesCreditKhadyContainer');
+  if (!container) return;
+
+  const enAttente = (compteAchatActuel.demandes || []).filter(d => d.statut === 'en_attente');
+
+  if (enAttente.length === 0) {
+    container.innerHTML = `
+      <div style="text-align:center; padding:24px 12px; color:#64748b; background:#f8fafc; border-radius:12px; border:1px dashed #cbd5e1;">
+        <span style="font-size:32px; display:block; margin-bottom:8px;">✓</span>
+        <div style="font-size:13px; font-weight:800; color:#334155;">Aucune demande de crédit en attente</div>
+        <div style="font-size:11px; margin-top:4px;">Toutes les demandes ont été traitées.</div>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = enAttente.map(d => {
+    const dateStr = d.dateDemande ? new Date(d.dateDemande).toLocaleString('fr-FR', {
+      day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+    }) : '';
+    const iconMoyen = d.moyenPaiement === 'Wave' ? '🌊' : '💵';
+
+    return `
+      <div style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:14px; padding:14px; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
+          <div>
+            <div style="font-size:11px; font-weight:700; color:#64748b;">Demandé par <strong>${escapeHtml(d.demandePar || 'Salma')}</strong> • ${dateStr}</div>
+            <div style="font-size:19px; font-weight:900; color:#0f172a; margin-top:2px;">
+              ${formatFCFA(d.montant)}
+            </div>
+          </div>
+          <span style="background:#f1f5f9; color:#334155; font-size:11px; font-weight:800; padding:3px 8px; border-radius:6px;">
+            ${iconMoyen} ${d.moyenPaiement || 'Wave'}
+          </span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-confirm-next" style="flex:1; justify-content:center; padding:10px; font-size:12px; background:#16a34a; border-color:#15803d;" onclick="validerDemandeCreditKhady('${d.id}')">
+            ✓ Valider le crédit
+          </button>
+          <button type="button" class="btn-confirm-cancel" style="padding:10px 14px; font-size:12px; color:#dc2626; border-color:#fecaca;" onclick="refuserDemandeCreditKhady('${d.id}')">
+            ✕ Refuser
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function validerDemandeCreditKhady(demandeId) {
+  declencherRetourHaptiqueEtSonore('tap');
+  try {
+    const res = await fetch('/api/compte-achat/valider', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-user-role': currentUser.toLowerCase()
+      },
+      body: JSON.stringify({
+        demandeId,
+        valideePar: currentUser
+      })
+    });
+
+    const data = await res.json();
+    if (data.succes) {
+      declencherRetourHaptiqueEtSonore('solde');
+      showToast(`✓ Crédit de ${formatFCFA(data.montantCredite)} validé avec succès !`);
+      await chargerCompteAchat();
+      afficherDemandesCreditKhady();
+      const restantes = (compteAchatActuel.demandes || []).filter(d => d.statut === 'en_attente');
+      if (restantes.length === 0) {
+        fermerModalValidationCreditKhady();
+      }
+    } else {
+      showToast('❌ ' + (data.message || 'Impossible de valider'));
+    }
+  } catch (err) {
+    showToast('❌ Erreur réseau lors de la validation');
+  }
+}
+
+async function refuserDemandeCreditKhady(demandeId) {
+  declencherRetourHaptiqueEtSonore('tap');
+  try {
+    const res = await fetch('/api/compte-achat/refuser', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-user-role': currentUser.toLowerCase()
+      },
+      body: JSON.stringify({
+        demandeId,
+        valideePar: currentUser
+      })
+    });
+
+    const data = await res.json();
+    if (data.succes) {
+      showToast('Demande refusée');
+      await chargerCompteAchat();
+      afficherDemandesCreditKhady();
+    } else {
+      showToast('❌ ' + (data.message || 'Impossible de refuser'));
+    }
+  } catch (err) {
+    showToast('❌ Erreur réseau');
+  }
+}
+
+// Modal Critique Solde 0 FCFA
+function ouvrirModalCompteEpuiseCritical(customMessage) {
+  declencherRetourHaptiqueEtSonore('notification');
+  const overlay = document.getElementById('compteEpuiseCriticalModalOverlay');
+  const msgEl = document.getElementById('compteEpuiseCriticalMessage');
+  if (msgEl && customMessage) {
+    msgEl.innerHTML = customMessage;
+  }
+  if (overlay) {
+    overlay.style.display = 'flex';
+    overlay.classList.add('active');
+  }
+}
+
+function fermerModalCompteEpuiseCritical() {
+  const overlay = document.getElementById('compteEpuiseCriticalModalOverlay');
+  if (overlay) {
+    overlay.style.display = 'none';
+    overlay.classList.remove('active');
+  }
+}
+
+function actionApresPopupEpuise() {
+  fermerModalCompteEpuiseCritical();
+  if (currentUser === 'Salma') {
+    ouvrirModalRechargeCompte();
+  } else {
+    ouvrirModalValidationCreditKhady();
   }
 }

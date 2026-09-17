@@ -4,23 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
-  <meta name="description" content="Salma Achats — Carnet d'achats à crédit simple et sérieux avec calcul immédiat en FCFA." />
-  <title>Salma Achats</title>
+  <meta name="description" content="Achats-Salma — Carnet d'achats à crédit simple et sérieux avec calcul immédiat en FCFA." />
+  <title>Achats-Salma</title>
   
   <link rel="stylesheet" href="style.css" />
   <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
-  <link rel="apple-touch-icon" href="/icon-192.png" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%2316a34a'/><text x='50' y='60' font-size='32' font-family='sans-serif' font-weight='900' fill='%23ffffff' text-anchor='middle'>XOF</text></svg>" />
+  <link rel="apple-touch-icon" href="/icon-512.png" />
 </head>
 <body>
   <!-- ÉCRAN DE DÉMARRAGE AVEC LOGO (DURÉE 3,5 SECONDES) -->
   <div class="splash-screen-overlay" id="appSplashScreen">
     <div class="splash-content">
-      <div class="splash-logo-circle">
-        <span class="splash-logo-text">XOF</span>
-      </div>
-      <h1 class="splash-title">Salma Achats</h1>
+      <img src="/icon-512.png" alt="Achats-Salma Logo" class="splash-logo-img" />
+      <h1 class="splash-title">Achats-Salma</h1>
       <p class="splash-subtitle">Carnet d'Achats & Règlements Wave</p>
       <div class="splash-loader-bar">
         <div class="splash-loader-progress"></div>
@@ -34,8 +33,9 @@
     <!-- 1. BARRE SUPÉRIEURE ÉPURÉE -->
     <header class="top-nav">
       <div class="nav-left">
+        <img src="/icon-192.png" alt="Logo" class="nav-app-logo" />
         <span class="nav-status-dot" id="statusDot" title="Connecté au serveur"></span>
-        <span class="nav-title">Salma Achats</span>
+        <span class="nav-title">Achats-Salma</span>
         <!-- Badge utilisateur avec option de changement de profil / code PIN -->
         <button type="button" class="nav-user-badge" id="userSwitchBtn" title="Changer d'utilisateur ou modifier son code PIN">
           <span id="userRoleIcon">👤</span>
@@ -86,6 +86,48 @@
     <!-- 2. CONTENU PRINCIPAL (ZÉRO SCROLLING SUR L'ÉCRAN) -->
     <main class="main-content">
       
+      <!-- CARTE DU COMPTE ACHAT CRÉDITÉ / PRÉPAYÉ -->
+      <section class="compte-achat-card" id="compteAchatCard">
+        <div class="compte-achat-header">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-size:22px;">💳</span>
+            <div>
+              <div style="font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:0.5px;">Compte Achat Salma</div>
+              <div style="display:flex; align-items:baseline; gap:4px;">
+                <span class="compte-achat-val" id="compteAchatVal">0</span>
+                <span style="font-size:13px; font-weight:900; color:#0f172a;">FCFA</span>
+              </div>
+            </div>
+          </div>
+          <div id="compteAchatBadge" class="compte-achat-badge-ok">
+            <span class="compte-achat-dot"></span>
+            <span id="compteAchatBadgeText">Actif</span>
+          </div>
+        </div>
+
+        <!-- Boutons d'action Compte Achat -->
+        <div class="compte-achat-actions" style="margin-top:10px; display:flex; gap:8px;">
+          <button type="button" class="btn-recharger-compte" id="btnRechargerCompte" onclick="ouvrirModalRechargeCompte()">
+            <span>➕ Recharger mon compte</span>
+          </button>
+          <button type="button" class="btn-demandes-credit-khady" id="btnKhadyDemandesCredit" style="display:none;" onclick="ouvrirModalValidationCreditKhady()">
+            <span>📩 Demande de crédit (<strong id="nbDemandesCreditBadge">0</strong>)</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- BANNIÈRE D'ALERTE QUAND SOLDE = 0 FCFA -->
+      <div class="alert-banner-epuise" id="compteEpuiseAlertBanner" style="display:none;">
+        <div style="display:flex; align-items:center; gap:8px; flex:1;">
+          <span style="font-size:22px;">⚠️</span>
+          <div style="font-size:12px; line-height:1.3; color:#991b1b;">
+            <strong>Compte Achat Épuisé (0 FCFA)</strong><br>
+            <span id="compteEpuiseNoticeText">Achats bloqués jusqu'au prochain rechargement.</span>
+          </div>
+        </div>
+        <button type="button" class="btn-recharger-urgent" onclick="ouvrirModalRechargeCompte()">Recharger</button>
+      </div>
+
       <!-- CARTE DU TOTAL GÉNÉRAL EN HAUT + BOUTON SOLDER TOUT -->
       <section class="total-card">
         <div class="total-header">
@@ -475,6 +517,129 @@
 
       <div class="pin-footer-help">
         <span id="pinHelperText">Code PIN par défaut : <strong>1234</strong> (Salma) • <strong>0000</strong> (Khady)</span>
+      </div>
+    </div>
+
+    <!-- 12. MODALE INSTALLATION PWA PERSONNALISÉE ACHATS-SALMA -->
+    <div class="modal-overlay" id="pwaInstallModalOverlay" style="display:none;" onclick="if(event.target === this) fermerModalPwaInstall()">
+      <div class="confirm-modal-box pwa-install-box" style="text-align:center; padding:24px 20px;">
+        <img src="/icon-512.png" alt="Achats-Salma Logo" style="width:84px; height:84px; border-radius:20px; box-shadow:0 8px 24px rgba(30,58,138,0.3); margin-bottom:14px; object-fit:cover;" />
+        <h2 style="font-size:20px; font-weight:900; color:#0f172a; margin-bottom:6px;">Installer Achats-Salma</h2>
+        <p style="font-size:13px; color:#475569; line-height:1.5; margin-bottom:16px;">
+          Installez l'application officielle sur votre téléphone pour un accès direct en 1 clic, des alertes sonores dans votre tiroir de notifications et un fonctionnement ultra-rapide.
+        </p>
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px; margin-bottom:18px; text-align:left; font-size:12px; color:#334155; display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span>⚡</span> <span><strong>Accès instantané</strong> depuis votre écran d'accueil</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span>🔔</span> <span><strong>Alertes tiroir natif</strong> même quand l'application est fermée</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span>🔒</span> <span><strong>Sécurité garantie</strong> par code PIN personnel</span>
+          </div>
+        </div>
+        <button type="button" class="btn-confirm-next" id="btnPwaInstallAction" style="width:100%; justify-content:center; padding:12px; font-size:14px; font-weight:800; margin-bottom:10px;" onclick="declencherInstallationPwa()">
+          📲 Installer Achats-Salma
+        </button>
+        <button type="button" class="btn-confirm-cancel" style="width:100%; justify-content:center; font-size:12px;" onclick="fermerModalPwaInstall()">
+          ← Plus tard
+        </button>
+      </div>
+    </div>
+
+    <!-- 13. MODALE RECHARGEMENT COMPTE ACHAT (SALMA) -->
+    <div class="modal-overlay" id="rechargeModalOverlay" onclick="if(event.target === this) fermerModalRechargeCompte()">
+      <div class="confirm-modal-box" style="text-align:left; max-height:88vh; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:22px;">💳</span>
+            <h3 style="font-size:16px; font-weight:800; margin:0; color:#0f172a;">Recharger mon Compte Achat</h3>
+          </div>
+          <button type="button" class="btn-confirm-cancel" style="padding:4px 10px; font-size:12px;" onclick="fermerModalRechargeCompte()">← Retour</button>
+        </div>
+
+        <p style="font-size:12px; color:#475569; margin:0 0 12px 0; line-height:1.4;">
+          Envoyez une demande de crédit à Khady. Dès qu'elle valide votre paiement, vos achats sont immédiatement autorisés et déduits de ce montant.
+        </p>
+
+        <label style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:6px;">Montant à créditer (FCFA) :</label>
+        <div class="amount-input-wrap" style="margin-bottom:12px;">
+          <input type="number" inputmode="numeric" id="inputRechargeMontant" class="amount-input" placeholder="Ex: 10000" style="font-size:20px; font-weight:800;" />
+          <span class="amount-unit">FCFA</span>
+        </div>
+
+        <!-- Puces rapides de rechargement -->
+        <div class="fast-chips" style="margin-bottom:14px;">
+          <button type="button" class="chip-btn" onclick="selectionnerMontantRecharge(5000)">5 000</button>
+          <button type="button" class="chip-btn" onclick="selectionnerMontantRecharge(10000)">10 000</button>
+          <button type="button" class="chip-btn" onclick="selectionnerMontantRecharge(20000)">20 000</button>
+          <button type="button" class="chip-btn" onclick="selectionnerMontantRecharge(50000)">50 000</button>
+        </div>
+
+        <label style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:6px;">Moyen de paiement :</label>
+        <div style="display:flex; gap:10px; margin-bottom:18px;">
+          <label style="flex:1; display:flex; align-items:center; gap:6px; padding:10px; border:1.5px solid #0284c7; background:#f0f9ff; border-radius:10px; cursor:pointer; font-size:12px; font-weight:800; color:#0369a1;">
+            <input type="radio" name="rechargeMoyen" value="Wave" checked /> 🌊 Wave
+          </label>
+          <label style="flex:1; display:flex; align-items:center; gap:6px; padding:10px; border:1.5px solid #e2e8f0; background:#ffffff; border-radius:10px; cursor:pointer; font-size:12px; font-weight:800; color:#334155;">
+            <input type="radio" name="rechargeMoyen" value="Espèces" /> 💵 Espèces
+          </label>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button type="button" class="btn-confirm-next" id="btnEnvoyerDemandeCredit" style="width:100%; justify-content:center; padding:12px; font-size:14px;" onclick="soumettreDemandeRecharge()">
+            🚀 Envoyer la demande à Khady
+          </button>
+          <button type="button" class="btn-confirm-cancel" style="width:100%; justify-content:center;" onclick="fermerModalRechargeCompte()">
+            ← Retour
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 14. MODALE VALIDATION RECHARGEMENT (POUR KHADY) -->
+    <div class="modal-overlay" id="khadyCreditModalOverlay" onclick="if(event.target === this) fermerModalValidationCreditKhady()">
+      <div class="confirm-modal-box" style="text-align:left; max-height:88vh; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:22px;">📩</span>
+            <h3 style="font-size:16px; font-weight:800; margin:0; color:#0f172a;">Demandes de Crédit Reçues</h3>
+          </div>
+          <button type="button" class="btn-confirm-cancel" style="padding:4px 10px; font-size:12px;" onclick="fermerModalValidationCreditKhady()">← Retour</button>
+        </div>
+
+        <div id="listeDemandesCreditKhadyContainer" style="display:flex; flex-direction:column; gap:12px;">
+          <!-- Rempli dynamiquement par app.js -->
+        </div>
+
+        <div style="margin-top:14px; text-align:center;">
+          <button type="button" class="btn-confirm-cancel" style="width:100%; justify-content:center;" onclick="fermerModalValidationCreditKhady()">← Retour</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 15. POPUP CRITIQUE : COMPTE ACHAT ÉPUISÉ (0 FCFA) -->
+    <div class="modal-overlay" id="compteEpuiseCriticalModalOverlay" style="display:none;" onclick="if(event.target === this) fermerModalCompteEpuiseCritical()">
+      <div class="confirm-modal-box" style="text-align:center; padding:24px 18px; border:2px solid #ef4444;">
+        <div style="width:64px; height:64px; border-radius:50%; background:#fee2e2; color:#dc2626; display:flex; align-items:center; justify-content:center; font-size:32px; margin:0 auto 14px auto;">
+          ⚠️
+        </div>
+        <h2 style="font-size:19px; font-weight:900; color:#991b1b; margin-bottom:8px;">Compte Achat Épuisé !</h2>
+        <p style="font-size:13px; color:#475569; line-height:1.5; margin-bottom:16px;" id="compteEpuiseCriticalMessage">
+          Le solde du compte achat de Salma est arrivé à <strong>0 FCFA</strong>. Tous les nouveaux achats et commandes sont suspendus jusqu'à ce que Khady valide un nouveau versement.
+        </p>
+        <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:12px; font-size:13px; font-weight:800; color:#b91c1c; margin-bottom:16px;">
+          Solde disponible restant : 0 FCFA
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button type="button" class="btn-confirm-next" style="width:100%; justify-content:center; background:#dc2626; border-color:#b91c1c; padding:12px;" onclick="actionApresPopupEpuise()">
+            💳 Recharger mon compte
+          </button>
+          <button type="button" class="btn-confirm-cancel" style="width:100%; justify-content:center;" onclick="fermerModalCompteEpuiseCritical()">
+            ← Compris
+          </button>
+        </div>
       </div>
     </div>
 

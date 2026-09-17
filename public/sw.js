@@ -1,5 +1,5 @@
-// Service Worker pour Salma Achats — Notifications Push Hors Connexion & PWA
-const CACHE_NAME = 'salma-achats-v6';
+// Service Worker pour Achats-Salma — Notifications Push Hors Connexion & PWA
+const CACHE_NAME = 'salma-achats-v7';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -51,7 +51,7 @@ self.addEventListener('fetch', (event) => {
 // RÉCEPTION DES NOTIFICATIONS PUSH
 self.addEventListener('push', (event) => {
   let data = {
-    title: 'Salma Achats',
+    title: 'Achats-Salma',
     body: 'Notification reçue',
     data: { url: '/' }
   };
@@ -64,15 +64,18 @@ self.addEventListener('push', (event) => {
     }
   }
 
-  const title = data.title || 'Salma Achats';
+  const origin = self.location.origin;
+  const title = data.title || 'Achats-Salma';
   const options = {
     body: data.body || 'Mise à jour dans votre carnet d\'achats',
-    icon: '/icon-192.png',
-    badge: '/icon-192.png',
-    vibrate: [250, 100, 250, 100, 300],
+    icon: origin + '/icon-192.png',
+    badge: origin + '/icon-192.png',
+    vibrate: [300, 100, 300, 100, 300, 100, 400],
     data: data.data || { url: '/' },
     requireInteraction: true,
-    tag: 'salma-achats-notif-' + Date.now()
+    renotify: true,
+    silent: false,
+    tag: 'achats-salma-' + (data.data && data.data.type ? data.data.type : Date.now())
   };
 
   event.waitUntil(self.registration.showNotification(title, options));

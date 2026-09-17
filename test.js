@@ -11,15 +11,19 @@ const DATA_DIR = path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'achats.json');
 const LISTES_FILE = path.join(DATA_DIR, 'listes.json');
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
+const COMPTE_ACHAT_FILE = path.join(DATA_DIR, 'compte_achat.json');
 
 // Sauvegarder les données réelles
 const BACKUP_DATA = path.join(DATA_DIR, 'achats.bak.json');
 const BACKUP_LISTES = path.join(DATA_DIR, 'listes.bak.json');
+const BACKUP_COMPTE_ACHAT = path.join(DATA_DIR, 'compte_achat.bak.json');
 if (fs.existsSync(DATA_FILE)) fs.copyFileSync(DATA_FILE, BACKUP_DATA);
 if (fs.existsSync(LISTES_FILE)) fs.copyFileSync(LISTES_FILE, BACKUP_LISTES);
+if (fs.existsSync(COMPTE_ACHAT_FILE)) fs.copyFileSync(COMPTE_ACHAT_FILE, BACKUP_COMPTE_ACHAT);
 
 fs.writeFileSync(DATA_FILE, '[]', 'utf8');
 fs.writeFileSync(LISTES_FILE, '[]', 'utf8');
+fs.writeFileSync(COMPTE_ACHAT_FILE, JSON.stringify({ solde: 0, demandes: [], mouvements: [] }), 'utf8');
 fs.writeFileSync(CONFIG_FILE, JSON.stringify({ pins: { salma: '1234', shopkeeper: '0000' } }), 'utf8');
 
 // Démarrer le serveur
@@ -77,6 +81,56 @@ async function runTests() {
   assert.strictEqual(authShop.status, 200);
   console.log('✓ Test 1 réussi (Authentification PIN validée pour Salma et Khady) !');
 
+  // Test 1b: Compte Achat à 0 FCFA bloque la commande et les achats de Salma
+  console.log('Test 1b: Vérification du blocage si le Compte Achat est à 0 FCFA...');
+  const resListeBloquee = await request('POST', '/api/listes', {
+    articles: ['1kg Sucre'],
+    note: 'Commande test bloquée'
+  });
+  assert.strictEqual(resListeBloquee.status, 403);
+  assert.strictEqual(resListeBloquee.body.compteAchatEpuise, true);
+
+  const resAchatBloque = await request('POST', '/api/achats', {
+    montant: 2000,
+    description: 'Achat direct bloqué'
+  }, { 'x-user-role': 'salma' });
+  assert.strictEqual(resAchatBloque.status, 403);
+  assert.strictEqual(resAchatBloque.body.compteAchatEpuise, true);
+  console.log('✓ Test 1b réussi (Salma bloquée avec 403 lorsque le solde est à 0 FCFA) !');
+
+  // Test 1c: Salma envoie une demande de crédit, tentative de validation par Salma bloquée (403), puis validée par Khady
+  console.log('Test 1c: Demande de rechargement par Salma et validation par Khady...');
+  const resDemande = await request('POST', '/api/compte-achat/demande', {
+    montant: 50000,
+    moyenPaiement: 'Wave',
+    demandePar: 'Salma'
+  }, { 'x-user-role': 'salma' });
+  assert.strictEqual(resDemande.status, 201);
+  assert.strictEqual(resDemande.body.demande.montant, 50000);
+  assert.strictEqual(resDemande.body.demande.statut, 'en_attente');
+  const demandeId = resDemande.body.demande.id;
+
+  // Salma tente de valider sa propre demande -> bloquée 403
+  const resValideSalma = await request('POST', '/api/compte-achat/valider', {
+    demandeId,
+    valideePar: 'Salma'
+  }, { 'x-user-role': 'salma' });
+  assert.strictEqual(resValideSalma.status, 403);
+
+  // Khady valide la demande -> 200
+  const resValideKhady = await request('POST', '/api/compte-achat/valider', {
+    demandeId,
+    valideePar: 'Khady'
+  }, { 'x-user-role': 'khady' });
+  assert.strictEqual(resValideKhady.status, 200);
+  assert.strictEqual(resValideKhady.body.solde, 50000);
+
+  // Vérification GET /api/compte-achat
+  const resGetCA = await request('GET', '/api/compte-achat');
+  assert.strictEqual(resGetCA.status, 200);
+  assert.strictEqual(resGetCA.body.solde, 50000);
+  console.log('✓ Test 1c réussi (Demande de crédit validée par Khady, solde crédité à 50 000 FCFA) !');
+
   // Test 2: Salma soumet une liste de courses (sans prix)
   console.log('Test 2: Salma soumet une liste de courses...');
   const resListe = await request('POST', '/api/listes', {
@@ -103,6 +157,12 @@ async function runTests() {
   assert.strictEqual(resChiffrage.body.achats.length, 2);
   const idAchat1 = resChiffrage.body.achats[0].id;
   console.log('✓ Test 3 réussi (Articles chiffrés : Total dû = 1 100 FCFA) !');
+
+  // Test 3b: Vérification déduction automatique du Compte Achat
+  console.log('Test 3b: Vérification de la déduction automatique sur le Compte Achat...');
+  const resCAGresChiffrage = await request('GET', '/api/compte-achat');
+  assert.strictEqual(resCAGresChiffrage.body.solde, 50000 - 1100);
+  console.log('✓ Test 3b réussi (Solde Compte Achat automatiquement déduit : 48 900 FCFA) !');
 
   // Test 4: Règle de protection : Salma NE PEUT PAS supprimer ce que le Shopkeeper a saisi
   console.log('Test 4: Tentative de suppression par Salma d\'un achat du Shopkeeper...');
@@ -230,6 +290,12 @@ async function runTests() {
     fs.unlinkSync(BACKUP_LISTES);
   } else {
     fs.writeFileSync(LISTES_FILE, '[]', 'utf8');
+  }
+  if (fs.existsSync(BACKUP_COMPTE_ACHAT)) {
+    fs.copyFileSync(BACKUP_COMPTE_ACHAT, COMPTE_ACHAT_FILE);
+    fs.unlinkSync(BACKUP_COMPTE_ACHAT);
+  } else {
+    fs.writeFileSync(COMPTE_ACHAT_FILE, JSON.stringify({ solde: 0, demandes: [], mouvements: [] }), 'utf8');
   }
   fs.writeFileSync(CONFIG_FILE, JSON.stringify({ pins: { salma: '1234', khady: '0000', shopkeeper: '0000' } }, null, 2), 'utf8');
 

@@ -17,6 +17,7 @@ const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 const VAPID_FILE = path.join(DATA_DIR, 'vapid.json');
 const SUBSCRIPTIONS_FILE = path.join(DATA_DIR, 'subscriptions.json');
 const PAIEMENTS_FILE = path.join(DATA_DIR, 'paiements.json');
+const COMPTE_ACHAT_FILE = path.join(DATA_DIR, 'compte_achat.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
 let webpush = null;
@@ -39,6 +40,9 @@ if (!fs.existsSync(SUBSCRIPTIONS_FILE)) {
 }
 if (!fs.existsSync(PAIEMENTS_FILE)) {
   fs.writeFileSync(PAIEMENTS_FILE, '[]', 'utf8');
+}
+if (!fs.existsSync(COMPTE_ACHAT_FILE)) {
+  fs.writeFileSync(COMPTE_ACHAT_FILE, JSON.stringify({ solde: 0, demandes: [], mouvements: [] }, null, 2), 'utf8');
 }
 if (!fs.existsSync(CONFIG_FILE)) {
   const configInitiale = {
@@ -135,6 +139,20 @@ function sauvegarderPaiements(pays) {
   r2Storage.declencherSynchroR2(DATA_DIR);
 }
 
+function lireCompteAchat() {
+  const def = { solde: 0, demandes: [], mouvements: [] };
+  const ca = lireFichierJson(COMPTE_ACHAT_FILE, def);
+  if (!ca || typeof ca.solde !== 'number') return def;
+  if (!Array.isArray(ca.demandes)) ca.demandes = [];
+  if (!Array.isArray(ca.mouvements)) ca.mouvements = [];
+  return ca;
+}
+
+function sauvegarderCompteAchat(ca) {
+  ecrireFichierJsonAtomique(COMPTE_ACHAT_FILE, ca);
+  r2Storage.declencherSynchroR2(DATA_DIR);
+}
+
 function formatFCFA(val) {
   const n = Math.round(Number(val) || 0);
   return n.toLocaleString('fr-FR') + ' FCFA';
@@ -150,7 +168,9 @@ async function envoyerNotificationPush(roleCible, titre, corps, donnees = {}) {
 
   for (const s of subs) {
     const r = (s.role || '').toLowerCase();
-    const estConcerne = (cible === 'khady' ? (r === 'khady' || r === 'shopkeeper') : (r === cible));
+    const rolesList = Array.isArray(s.roles) ? s.roles.map(x => String(x).toLowerCase()) : [r];
+    const estConcerne = (cible === 'tous') || rolesList.includes('tous') || (cible === 'khady' ? (rolesList.includes('khady') || rolesList.includes('shopkeeper')) : rolesList.includes(cible));
+
     if (estConcerne && s.subscription && s.subscription.endpoint) {
       try {
         const payload = JSON.stringify({
@@ -162,6 +182,7 @@ async function envoyerNotificationPush(roleCible, titre, corps, donnees = {}) {
         subsValides.push(s);
         aEnvoye = true;
       } catch (err) {
+        console.warn(`[WebPush] Erreur envoi vers ${s.role}:`, err.message);
         // Supprimer seulement si le endpoint est définitivement invalide / expiré
         if (err.statusCode !== 404 && err.statusCode !== 410) {
           subsValides.push(s);
@@ -435,6 +456,7 @@ const server = http.createServer(async (req, res) => {
     try {
       const body = await getJsonBody(req);
       const role = (body.role || 'salma').toLowerCase();
+      const roles = Array.isArray(body.roles) ? body.roles.map(x => String(x).toLowerCase()) : [role, 'tous'];
       const sub = body.subscription;
       if (!sub || !sub.endpoint) {
         res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -442,7 +464,7 @@ const server = http.createServer(async (req, res) => {
       }
       let subs = lireSubscriptions();
       subs = subs.filter(s => s.subscription && s.subscription.endpoint !== sub.endpoint);
-      subs.push({ role, subscription: sub, dateAjout: new Date().toISOString() });
+      subs.push({ role, roles, subscription: sub, dateAjout: new Date().toISOString() });
       sauvegarderSubscriptions(subs);
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
       return res.end(JSON.stringify({ succes: true, message: 'Souscription push enregistrée' }));
@@ -479,7 +501,7 @@ const server = http.createServer(async (req, res) => {
       const body = await getJsonBody(req);
       const role = (body.role || 'salma').toLowerCase();
       const destinataire = (role === 'salma') ? 'Salma' : 'Khady';
-      await envoyerNotificationMobile(role, '🛍️ Salma Achats — Test Réussi', `Félicitations ${destinataire} ! Les notifications sur votre téléphone fonctionnent parfaitement même quand l'application est fermée.`, {
+      await envoyerNotificationMobile(role, '🛍️ Achats-Salma — Test Réussi', `Félicitations ${destinataire} ! Les alertes sur votre téléphone fonctionnent parfaitement même quand l'application est fermée.`, {
         type: 'test_notification',
         priorite: 'urgent',
         tags: 'white_check_mark,bell,tada'
@@ -489,6 +511,181 @@ const server = http.createServer(async (req, res) => {
     } catch (err) {
       res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
       return res.end(JSON.stringify({ succes: false, message: 'Erreur lors du test de notification' }));
+    }
+  }
+
+  // ==========================================
+  // GESTION DU COMPTE ACHAT CRÉDITÉ (PRÉPAYÉ)
+  // ==========================================
+  // Récupérer le statut et le solde du compte achat
+  if (req.method === 'GET' && pathname === '/api/compte-achat') {
+    const ca = lireCompteAchat();
+    const demandesEnAttente = ca.demandes.filter(d => d.statut === 'en_attente');
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    return res.end(JSON.stringify({
+      succes: true,
+      solde: ca.solde,
+      soldeFormate: formatFCFA(ca.solde),
+      estBloque: (ca.solde <= 0),
+      demandes: ca.demandes,
+      mouvements: ca.mouvements,
+      compteAchat: {
+        solde: ca.solde,
+        soldeFormate: formatFCFA(ca.solde),
+        estBloque: (ca.solde <= 0),
+        demandesEnAttente,
+        nbDemandesEnAttente: demandesEnAttente.length,
+        dernieresDemandes: ca.demandes.slice(-10),
+        derniersMouvements: ca.mouvements.slice(-15)
+      }
+    }));
+  }
+
+  // Salma soumet une demande de crédit pour son compte achat
+  if (req.method === 'POST' && pathname === '/api/compte-achat/demande') {
+    try {
+      const body = await getJsonBody(req);
+      const montant = Math.round(Number(body.montant)) || 0;
+      const moyen = body.moyenPaiement || 'Wave';
+      if (montant <= 0) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(JSON.stringify({ succes: false, message: 'Le montant de rechargement doit être supérieur à 0 FCFA' }));
+      }
+      const ca = lireCompteAchat();
+      const now = new Date().toISOString();
+      const nouvelleDemande = {
+        id: 'dem_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+        montant,
+        emetteur: 'Salma',
+        moyenPaiement: moyen,
+        statut: 'en_attente',
+        creeLe: now,
+        dateValidation: null,
+        validePar: null
+      };
+      ca.demandes.push(nouvelleDemande);
+      sauvegarderCompteAchat(ca);
+
+      // Notification temps réel SSE vers Khady & Salma
+      diffuserEvenement('demande_credit_creee', {
+        demande: nouvelleDemande,
+        solde: ca.solde
+      });
+
+      // Notification Mobile Push vers Khady (tiroir système même hors-connexion)
+      envoyerNotificationMobile('khady', '💳 Achats-Salma — Demande de Crédit', `Salma demande à recharger son compte de ${formatFCFA(montant)} (${moyen}). Validez après encaissement pour débloquer ses achats.`, {
+        type: 'demande_credit',
+        montant,
+        priorite: 'urgent',
+        tags: 'credit_card,moneybag,wave',
+        url: '/'
+      });
+
+      res.writeHead(201, { 'Content-Type': 'application/json; charset=utf-8' });
+      return res.end(JSON.stringify({ succes: true, demande: nouvelleDemande, solde: ca.solde }));
+    } catch (err) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      return res.end(JSON.stringify({ succes: false, message: 'Erreur lors de la demande de crédit' }));
+    }
+  }
+
+  // Khady valide l'encaissement et crédite le compte achat de Salma
+  if (req.method === 'POST' && pathname === '/api/compte-achat/valider') {
+    try {
+      if (userRoleHeader === 'salma') {
+        res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(JSON.stringify({ succes: false, message: 'Action interdite : Seule Khady peut valider le crédit du compte achat.' }));
+      }
+      const body = await getJsonBody(req);
+      const demandeId = body.demandeId;
+      const ca = lireCompteAchat();
+      const demande = ca.demandes.find(d => d.id === demandeId && d.statut === 'en_attente');
+      if (!demande) {
+        res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(JSON.stringify({ succes: false, message: 'Demande introuvable ou déjà traitée' }));
+      }
+      const now = new Date().toISOString();
+      demande.statut = 'validee';
+      demande.dateValidation = now;
+      demande.validePar = 'Khady';
+      const ancienSolde = ca.solde;
+      ca.solde = Math.round(Number(ca.solde) || 0) + demande.montant;
+
+      ca.mouvements.push({
+        id: 'mvt_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+        type: 'credit',
+        montant: demande.montant,
+        soldeApres: ca.solde,
+        description: `Rechargement ${demande.moyenPaiement} validé par Khady`,
+        demandeId: demande.id,
+        date: now
+      });
+      sauvegarderCompteAchat(ca);
+
+      // Notification SSE immédiate (débloque les achats de Salma en direct)
+      diffuserEvenement('credit_compte_valide', {
+        demande,
+        nouveauSolde: ca.solde,
+        ancienSolde,
+        montantCredite: demande.montant,
+        validePar: 'Khady'
+      });
+
+      // Notification Mobile Push dans le tiroir de Salma
+      envoyerNotificationMobile('salma', '🎉 Achats-Salma — Compte Achat Crédité !', `Khady a validé votre versement de ${formatFCFA(demande.montant)}. Votre solde disponible est de ${formatFCFA(ca.solde)}. Vos achats sont maintenant autorisés !`, {
+        type: 'credit_valide',
+        montant: demande.montant,
+        solde: ca.solde,
+        priorite: 'urgent',
+        tags: 'tada,sparkles,white_check_mark',
+        url: '/'
+      });
+
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      return res.end(JSON.stringify({ succes: true, demande, solde: ca.solde, nouveauSolde: ca.solde, montantCredite: demande.montant }));
+    } catch (err) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      return res.end(JSON.stringify({ succes: false, message: 'Erreur lors de la validation du crédit' }));
+    }
+  }
+
+  // Khady refuse une demande de crédit
+  if (req.method === 'POST' && pathname === '/api/compte-achat/refuser') {
+    try {
+      if (userRoleHeader === 'salma') {
+        res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(JSON.stringify({ succes: false, message: 'Action interdite : Seule Khady peut refuser une demande.' }));
+      }
+      const body = await getJsonBody(req);
+      const demandeId = body.demandeId;
+      const ca = lireCompteAchat();
+      const demande = ca.demandes.find(d => d.id === demandeId && d.statut === 'en_attente');
+      if (!demande) {
+        res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(JSON.stringify({ succes: false, message: 'Demande introuvable ou déjà traitée' }));
+      }
+      const now = new Date().toISOString();
+      demande.statut = 'refusee';
+      demande.dateValidation = now;
+      demande.validePar = 'Khady';
+      demande.motifRefus = body.motif || 'Paiement non confirmé';
+      sauvegarderCompteAchat(ca);
+
+      diffuserEvenement('demande_credit_refusee', { demande });
+
+      envoyerNotificationMobile('salma', '⚠️ Achats-Salma — Demande non validée', `Votre demande de rechargement de ${formatFCFA(demande.montant)} n'a pas été confirmée par Khady.`, {
+        type: 'credit_refuse',
+        montant: demande.montant,
+        priorite: 'high',
+        tags: 'warning,x',
+        url: '/'
+      });
+
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      return res.end(JSON.stringify({ succes: true, demande }));
+    } catch (err) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      return res.end(JSON.stringify({ succes: false, message: 'Erreur refus demande' }));
     }
   }
 
@@ -621,6 +818,17 @@ const server = http.createServer(async (req, res) => {
   // Salma soumet une liste d'articles à chiffrer
   if (req.method === 'POST' && pathname === '/api/listes') {
     try {
+      const ca = lireCompteAchat();
+      if (ca.solde <= 0) {
+        res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(JSON.stringify({
+          succes: false,
+          code: 'COMPTE_ACHAT_EPUISE',
+          compteAchatEpuise: true,
+          message: 'Votre compte achat est à 0 FCFA. Veuillez envoyer une demande de crédit à Khady pour pouvoir commander.'
+        }));
+      }
+
       const body = await getJsonBody(req);
       const articles = Array.isArray(body.articles) ? body.articles.filter(a => String(a).trim().length > 0) : [];
 
@@ -706,22 +914,57 @@ const server = http.createServer(async (req, res) => {
       sauvegarderListes(listes);
       sauvegarderAchats(achats);
 
+      // Défalcation automatique du compte achat
+      const totalChiffre = nouveauxAchats.reduce((sum, a) => sum + a.montant, 0);
+      const ca = lireCompteAchat();
+      const ancienSolde = ca.solde;
+      ca.solde = Math.max(0, ancienSolde - totalChiffre);
+      const soldeEstEpuise = (ca.solde <= 0);
+
+      ca.mouvements.push({
+        id: 'mvt_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+        type: 'debit_achat',
+        montant: totalChiffre,
+        soldeApres: ca.solde,
+        description: `Courses chiffrées (${nouveauxAchats.length} article(s))`,
+        listeId: liste.id,
+        date: now
+      });
+      sauvegarderCompteAchat(ca);
+
       achats.sort((a, b) => new Date(b.dateAchat) - new Date(a.dateAchat));
       const synthese = calculerSynthese(achats);
 
       // Notification instantanée vers Salma (total dû mis à jour, liste validée)
-      diffuserEvenement('liste_chiffree', { liste, nouveauxAchats, synthese, achats, listes });
+      diffuserEvenement('liste_chiffree', { liste, nouveauxAchats, synthese, achats, listes, soldeCompteAchat: ca.solde });
 
-      // Notification Mobile vers Salma
-      envoyerNotificationMobile('salma', '🛒 Courses chiffrées par Khady', `Khady a validé et chiffré votre liste de courses. Total restant dû : ${formatFCFA(synthese.totalDu)}.`, {
-        type: 'liste_chiffree',
-        priorite: 'high',
-        tags: 'shopping_cart,bell',
-        url: '/'
-      });
+      // Si le solde tombe à 0, alerte immédiate popup pour Salma et Khady
+      if (soldeEstEpuise && ancienSolde > 0) {
+        diffuserEvenement('compte_achat_epuise', {
+          solde: 0,
+          ancienSolde,
+          totalAchats: totalChiffre,
+          message: '⚠️ Compte Achat Épuisé (0 FCFA) : Les achats de Salma sont suspendus jusqu\'au prochain rechargement validé par Khady.'
+        });
+        envoyerNotificationMobile('tous', '⚠️ Achats-Salma — Compte Achat Épuisé !', `Le compte achat de Salma est maintenant à 0 FCFA. Les achats sont suspendus. Salma doit créditer son compte.`, {
+          type: 'compte_achat_epuise',
+          solde: 0,
+          priorite: 'urgent',
+          tags: 'warning,stop_sign',
+          url: '/'
+        });
+      } else {
+        // Notification Mobile vers Salma
+        envoyerNotificationMobile('salma', '🛒 Courses chiffrées par Khady', `Khady a validé et chiffré votre liste de courses (${formatFCFA(totalChiffre)}). Solde restant disponible : ${formatFCFA(ca.solde)}.`, {
+          type: 'liste_chiffree',
+          priorite: 'high',
+          tags: 'shopping_cart,bell',
+          url: '/'
+        });
+      }
 
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      return res.end(JSON.stringify({ succes: true, liste, nouveauxAchats, synthese, achats }));
+      return res.end(JSON.stringify({ succes: true, liste, nouveauxAchats, synthese, achats, soldeCompteAchat: ca.solde }));
     } catch (e) {
       res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
       return res.end(JSON.stringify({ succes: false, message: 'Erreur lors du chiffrage' }));
@@ -735,8 +978,18 @@ const server = http.createServer(async (req, res) => {
     const achats = lireAchats();
     achats.sort((a, b) => new Date(b.dateAchat) - new Date(a.dateAchat));
     const synthese = calculerSynthese(achats);
+    const ca = lireCompteAchat();
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-    return res.end(JSON.stringify({ succes: true, synthese, achats }));
+    return res.end(JSON.stringify({
+      succes: true,
+      synthese,
+      achats,
+      compteAchat: {
+        solde: ca.solde,
+        soldeFormate: formatFCFA(ca.solde),
+        estBloque: (ca.solde <= 0)
+      }
+    }));
   }
 
   // POST /api/achats : Ajout direct (réservé principalement au Shopkeeper)
@@ -748,6 +1001,19 @@ const server = http.createServer(async (req, res) => {
       if (isNaN(montant) || montant <= 0) {
         res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
         return res.end(JSON.stringify({ succes: false, message: 'Le montant doit être supérieur à 0 FCFA' }));
+      }
+
+      const ca = lireCompteAchat();
+      const roleHeader = String(req.headers['x-user-role'] || '').toLowerCase();
+      const creePar = (body.creePar === 'Salma' || roleHeader === 'salma') ? 'Salma' : 'Khady';
+      if (creePar === 'Salma' && ca.solde <= 0) {
+        res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(JSON.stringify({
+          succes: false,
+          code: 'COMPTE_ACHAT_EPUISE',
+          compteAchatEpuise: true,
+          message: 'Votre compte achat est à 0 FCFA. Veuillez envoyer une demande de crédit à Khady pour pouvoir continuer vos achats.'
+        }));
       }
 
       let dateAchat = body.dateAchat;
@@ -765,13 +1031,29 @@ const server = http.createServer(async (req, res) => {
         dateAchat,
         paye: false,
         datePaiement: null,
-        creePar: (body.creePar === 'Salma') ? 'Salma' : 'Khady',
+        creePar,
         creeLe: new Date().toISOString()
       };
 
       const achats = lireAchats();
       achats.push(nouvelAchat);
       sauvegarderAchats(achats);
+
+      // Défalcation automatique du compte achat de Salma
+      const ancienSolde = ca.solde;
+      ca.solde = Math.max(0, ancienSolde - montant);
+      const soldeEstEpuise = (ca.solde <= 0);
+
+      ca.mouvements.push({
+        id: 'mvt_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+        type: 'debit_achat',
+        montant,
+        soldeApres: ca.solde,
+        description: `Achat : ${nouvelAchat.description}`,
+        achatId: nouvelAchat.id,
+        date: new Date().toISOString()
+      });
+      sauvegarderCompteAchat(ca);
 
       achats.sort((a, b) => new Date(b.dateAchat) - new Date(a.dateAchat));
       const synthese = calculerSynthese(achats);
@@ -782,15 +1064,33 @@ const server = http.createServer(async (req, res) => {
         achat: nouvelAchat,
         synthese,
         achats,
-        nouvelAchatParKhady: estParKhady
+        nouvelAchatParKhady: estParKhady,
+        soldeCompteAchat: ca.solde
       });
 
-      // Notification Mobile & Web Push vers Salma si c'est Khady qui a enregistré
-      if (estParKhady) {
-        envoyerNotificationMobile('salma', '🛍️ Nouvel achat enregistré', `Khady a enregistré un achat de ${formatFCFA(montant)} (${nouvelAchat.description}). Total restant dû : ${formatFCFA(synthese.totalDu)}.`, {
+      // Si le solde tombe à 0, alerte immédiate popup pour Salma et Khady
+      if (soldeEstEpuise && ancienSolde > 0) {
+        diffuserEvenement('compte_achat_epuise', {
+          solde: 0,
+          ancienSolde,
+          dernierAchat: nouvelAchat,
+          message: '⚠️ Compte Achat Épuisé (0 FCFA) : Les achats de Salma sont suspendus jusqu\'au prochain rechargement validé par Khady.'
+        });
+
+        envoyerNotificationMobile('tous', '⚠️ Achats-Salma — Compte Achat Épuisé !', `Le compte achat de Salma est maintenant à 0 FCFA. Les achats sont suspendus jusqu\'au prochain rechargement validé par Khady.`, {
+          type: 'compte_achat_epuise',
+          solde: 0,
+          priorite: 'urgent',
+          tags: 'warning,stop_sign',
+          url: '/'
+        });
+      } else if (estParKhady) {
+        // Notification Mobile & Web Push vers Salma si c'est Khady qui a enregistré
+        envoyerNotificationMobile('salma', '🛍️ Nouvel achat enregistré', `Khady a enregistré un achat de ${formatFCFA(montant)} (${nouvelAchat.description}). Solde restant disponible : ${formatFCFA(ca.solde)}.`, {
           type: 'nouvel_achat',
           montant,
           description: nouvelAchat.description,
+          solde: ca.solde,
           totalDu: synthese.totalDu,
           priorite: 'high',
           tags: 'shopping_bags,moneybag',
@@ -799,7 +1099,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       res.writeHead(201, { 'Content-Type': 'application/json; charset=utf-8' });
-      return res.end(JSON.stringify({ succes: true, achat: nouvelAchat, synthese, achats }));
+      return res.end(JSON.stringify({ succes: true, achat: nouvelAchat, synthese, achats, soldeCompteAchat: ca.solde }));
     } catch (err) {
       res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
       return res.end(JSON.stringify({ succes: false, message: 'Données invalides' }));
