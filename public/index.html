@@ -86,47 +86,48 @@
     <!-- 2. CONTENU PRINCIPAL (ZÉRO SCROLLING SUR L'ÉCRAN) -->
     <main class="main-content">
       
-      <!-- CARTE DU COMPTE ACHAT CRÉDITÉ / PRÉPAYÉ -->
+      <!-- CARTE DU COMPTE ACHAT CRÉDITÉ / PRÉPAYÉ EN ACCORDÉON ULTRA-COMPACT -->
       <section class="compte-achat-card" id="compteAchatCard">
-        <div class="compte-achat-header">
-          <div style="display:flex; align-items:center; gap:10px;">
-            <span style="font-size:22px;">💳</span>
-            <div>
-              <div style="font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:0.5px;">Compte Achat Salma</div>
-              <div style="display:flex; align-items:baseline; gap:4px;">
-                <span class="compte-achat-val" id="compteAchatVal">0</span>
-                <span style="font-size:13px; font-weight:900; color:#0f172a;">FCFA</span>
+        <div class="compte-achat-header" id="compteAchatHeader" onclick="toggleCompteAchatAccordion()" role="button" tabindex="0" title="Toucher pour ouvrir ou réduire">
+          <div class="compte-achat-header-left">
+            <span style="font-size:15px;">💳</span>
+            <span class="compte-achat-title">Compte Achat:</span>
+            <span class="compte-achat-val" id="compteAchatVal">0</span>
+            <span class="compte-achat-unit">FCFA</span>
+          </div>
+          <div class="compte-achat-header-right">
+            <div id="compteAchatBadge" class="compte-achat-badge-ok">
+              <span class="compte-achat-dot"></span>
+              <span id="compteAchatBadgeText">Actif</span>
+            </div>
+            <span id="compteAchatAccordionIcon" class="accordion-chevron">▼</span>
+          </div>
+        </div>
+
+        <!-- CORPS REPLIABLE DE L'ACCORDÉON -->
+        <div class="compte-achat-accordion-body" id="compteAchatAccordionBody">
+          <!-- BANNIÈRE D'ALERTE QUAND SOLDE = 0 FCFA -->
+          <div class="alert-banner-epuise" id="compteEpuiseAlertBanner" style="display:none;">
+            <div style="display:flex; align-items:center; gap:6px; flex:1;">
+              <span style="font-size:16px;">⚠️</span>
+              <div style="font-size:11px; line-height:1.25; color:#991b1b;">
+                <strong>Solde épuisé (0 FCFA)</strong> — <span id="compteEpuiseNoticeText">Achats suspendus</span>
               </div>
             </div>
+            <button type="button" class="btn-recharger-urgent" onclick="ouvrirModalRechargeCompte()">Recharger</button>
           </div>
-          <div id="compteAchatBadge" class="compte-achat-badge-ok">
-            <span class="compte-achat-dot"></span>
-            <span id="compteAchatBadgeText">Actif</span>
-          </div>
-        </div>
 
-        <!-- Boutons d'action Compte Achat -->
-        <div class="compte-achat-actions" style="margin-top:10px; display:flex; gap:8px;">
-          <button type="button" class="btn-recharger-compte" id="btnRechargerCompte" onclick="ouvrirModalRechargeCompte()">
-            <span>➕ Recharger mon compte</span>
-          </button>
-          <button type="button" class="btn-demandes-credit-khady" id="btnKhadyDemandesCredit" style="display:none;" onclick="ouvrirModalValidationCreditKhady()">
-            <span>📩 Demande de crédit (<strong id="nbDemandesCreditBadge">0</strong>)</span>
-          </button>
+          <!-- Boutons d'action Compte Achat -->
+          <div class="compte-achat-actions" id="compteAchatActions">
+            <button type="button" class="btn-recharger-compte" id="btnRechargerCompte" onclick="ouvrirModalRechargeCompte()">
+              <span>➕ Recharger mon compte</span>
+            </button>
+            <button type="button" class="btn-demandes-credit-khady" id="btnKhadyDemandesCredit" style="display:none;" onclick="ouvrirModalValidationCreditKhady()">
+              <span>📩 Demande de crédit (<strong id="nbDemandesCreditBadge">0</strong>)</span>
+            </button>
+          </div>
         </div>
       </section>
-
-      <!-- BANNIÈRE D'ALERTE QUAND SOLDE = 0 FCFA -->
-      <div class="alert-banner-epuise" id="compteEpuiseAlertBanner" style="display:none;">
-        <div style="display:flex; align-items:center; gap:8px; flex:1;">
-          <span style="font-size:22px;">⚠️</span>
-          <div style="font-size:12px; line-height:1.3; color:#991b1b;">
-            <strong>Compte Achat Épuisé (0 FCFA)</strong><br>
-            <span id="compteEpuiseNoticeText">Achats bloqués jusqu'au prochain rechargement.</span>
-          </div>
-        </div>
-        <button type="button" class="btn-recharger-urgent" onclick="ouvrirModalRechargeCompte()">Recharger</button>
-      </div>
 
       <!-- CARTE DU TOTAL GÉNÉRAL EN HAUT + BOUTON SOLDER TOUT -->
       <section class="total-card">
@@ -637,7 +638,7 @@
             💳 Recharger mon compte
           </button>
           <button type="button" class="btn-confirm-cancel" style="width:100%; justify-content:center;" onclick="fermerModalCompteEpuiseCritical()">
-            ← Compris
+            ← Retour
           </button>
         </div>
       </div>

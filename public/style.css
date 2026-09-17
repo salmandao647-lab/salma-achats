@@ -196,10 +196,18 @@ html, body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding: 8px 12px;
-  overflow: hidden;
-  gap: 8px;
+  justify-content: flex-start;
+  padding: 6px 10px 10px 10px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  gap: 6px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.main-content::-webkit-scrollbar {
+  display: none;
 }
 
 /* CARTE DU TOTAL GÉNÉRAL EN HAUT */
@@ -207,12 +215,12 @@ html, body {
   background: linear-gradient(135deg, #090d16, #1e293b);
   color: #ffffff;
   border-radius: var(--radius-md);
-  padding: 12px 14px;
+  padding: 8px 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   flex-shrink: 0;
-  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.25);
+  box-shadow: 0 3px 10px rgba(2, 6, 23, 0.2);
 }
 
 .total-header {
@@ -233,13 +241,13 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background-color: var(--badge-xof-bg);
   color: var(--badge-xof-text);
   font-weight: 900;
-  font-size: 10px;
+  font-size: 9px;
   letter-spacing: -0.5px;
 }
 
@@ -251,16 +259,16 @@ html, body {
 }
 
 .total-amount-val {
-  font-size: 34px;
+  font-size: 26px;
   font-weight: 900;
-  letter-spacing: -1px;
+  letter-spacing: -0.5px;
   line-height: 1;
   color: #f8fafc;
   font-variant-numeric: tabular-nums;
 }
 
 .total-currency {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 800;
   color: #4ade80;
   margin-left: 4px;
@@ -583,17 +591,18 @@ html, body {
   transform: translateY(1px);
 }
 
-/* 4. ZONE DE SWIPING DES SEMAINES (En bas, zéro scroll) */
+/* 4. ZONE DE SWIPING DES SEMAINES (En bas, calé dans le viewport) */
 .week-swipe-section {
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 0;
+  min-height: 135px;
+  flex-shrink: 0;
   background-color: var(--card-bg);
   border-radius: var(--radius-md);
   border: 1.5px solid var(--border-color);
-  padding: 10px 12px;
+  padding: 7px 10px;
   box-shadow: 0 2px 4px rgba(0,0,0,0.03);
 }
 
@@ -601,20 +610,20 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 6px;
+  padding-bottom: 4px;
   border-bottom: 1px solid var(--border-color);
 }
 
 .swipe-arrow-btn {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: #f1f5f9;
   border: 1.5px solid var(--border-color);
   border-radius: 50%;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 900;
   cursor: pointer;
   color: var(--text-main);
@@ -698,8 +707,9 @@ html, body {
 /* Actions semaine */
 .week-card-actions {
   display: flex;
-  gap: 8px;
-  margin-top: 4px;
+  gap: 6px;
+  margin-top: 3px;
+  flex-shrink: 0;
 }
 
 .btn-solder-semaine {
@@ -708,15 +718,16 @@ html, body {
   color: #ffffff;
   border: none;
   border-radius: var(--radius-sm);
-  padding: 10px;
-  font-size: 13px;
+  padding: 8px 10px;
+  min-height: 38px;
+  font-size: 12px;
   font-weight: 800;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  box-shadow: 0 3px 8px rgba(22, 163, 74, 0.35);
+  gap: 5px;
+  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.3);
 }
 
 .btn-solder-semaine:active {
@@ -734,14 +745,15 @@ html, body {
   border: 1.5px solid var(--border-color);
   color: var(--text-main);
   border-radius: var(--radius-sm);
-  padding: 10px 14px;
-  font-size: 13px;
+  padding: 8px 12px;
+  min-height: 38px;
+  font-size: 12px;
   font-weight: 800;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 .btn-voir-liste:active {
@@ -1601,44 +1613,105 @@ html, body {
 /* ==========================================================================
    CARTE COMPTE ACHAT CRÉDITÉ (PRÉPAYÉ)
    ========================================================================== */
+/* ==========================================================================
+   CARTE COMPTE ACHAT CRÉDITÉ (PRÉPAYÉ) EN ACCORDÉON ULTRA-COMPACT
+   ========================================================================== */
 .compte-achat-card {
   background: #ffffff;
   border: 1.5px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 14px;
-  margin-bottom: 12px;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  border-radius: 10px;
+  padding: 6px 10px;
+  margin-bottom: 0;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.03);
+  flex-shrink: 0;
+  transition: all 0.2s ease;
 }
 
 .compte-achat-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+  gap: 6px;
+  padding: 1px 0;
+}
+
+.compte-achat-header-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.compte-achat-title {
+  font-size: 11px;
+  font-weight: 800;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
 }
 
 .compte-achat-val {
-  font-size: 22px;
+  font-size: 16px;
   font-weight: 900;
   color: #0f172a;
-  letter-spacing: -0.5px;
+  letter-spacing: -0.4px;
+}
+
+.compte-achat-unit {
+  font-size: 11px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.compte-achat-header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.accordion-chevron {
+  font-size: 10px;
+  color: #64748b;
+  font-weight: 900;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  transition: transform 0.2s ease;
+}
+
+.compte-achat-accordion-body {
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height 0.25s ease, opacity 0.2s ease, margin-top 0.2s ease;
+  margin-top: 0;
+}
+
+.compte-achat-accordion-body.open {
+  max-height: 140px;
+  opacity: 1;
+  margin-top: 6px;
 }
 
 .compte-achat-badge-ok {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   background: #ecfdf5;
   color: #065f46;
   border: 1px solid #a7f3d0;
-  padding: 3px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
 }
 
 .compte-achat-badge-ok .compte-achat-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: #10b981;
 }
@@ -1646,22 +1719,28 @@ html, body {
 .compte-achat-badge-danger {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   background: #fef2f2;
   color: #991b1b;
   border: 1px solid #fecaca;
-  padding: 3px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
 }
 
 .compte-achat-badge-danger .compte-achat-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: #ef4444;
   animation: pulsePastille 1.5s infinite;
+}
+
+.compte-achat-actions {
+  margin-top: 6px;
+  display: flex;
+  gap: 6px;
 }
 
 .btn-recharger-compte {
@@ -1669,16 +1748,16 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
   color: #ffffff;
   border: none;
-  border-radius: 10px;
-  padding: 10px 14px;
-  font-size: 13px;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 12px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+  box-shadow: 0 3px 8px rgba(2, 132, 199, 0.25);
   transition: transform 0.15s;
 }
 
@@ -1691,13 +1770,13 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   background: #fef3c7;
   color: #92400e;
   border: 1.5px solid #fde68a;
-  border-radius: 10px;
-  padding: 10px 14px;
-  font-size: 13px;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 12px;
   font-weight: 800;
   cursor: pointer;
   transition: transform 0.15s;
@@ -1711,29 +1790,24 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   background: #fff1f2;
   border: 1.5px solid #fecdd3;
-  border-radius: 12px;
-  padding: 12px 14px;
-  margin-bottom: 12px;
-  animation: pulseGlowRed 2s infinite alternate;
-}
-
-@keyframes pulseGlowRed {
-  0% { box-shadow: 0 0 0 rgba(239, 68, 68, 0); }
-  100% { box-shadow: 0 0 14px rgba(239, 68, 68, 0.25); }
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
 }
 
 .btn-recharger-urgent {
   background: #e11d48;
   color: #ffffff;
   border: none;
-  border-radius: 8px;
-  padding: 7px 12px;
+  border-radius: 6px;
+  padding: 5px 10px;
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .pwa-install-box {

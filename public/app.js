@@ -2384,6 +2384,22 @@ async function chargerCompteAchat() {
   }
 }
 
+function toggleCompteAchatAccordion(forceState) {
+  declencherRetourHaptiqueEtSonore('tap');
+  const body = document.getElementById('compteAchatAccordionBody');
+  const icon = document.getElementById('compteAchatAccordionIcon');
+  if (!body) return;
+  const isActuellementOuvert = body.classList.contains('open');
+  const ouvrir = (forceState !== undefined) ? forceState : !isActuellementOuvert;
+  if (ouvrir) {
+    body.classList.add('open');
+    if (icon) icon.textContent = '▲';
+  } else {
+    body.classList.remove('open');
+    if (icon) icon.textContent = '▼';
+  }
+}
+
 function mettreAJourAffichageCompteAchat() {
   const isSalma = (currentUser === 'Salma');
   const solde = Number(compteAchatActuel.solde || 0);
