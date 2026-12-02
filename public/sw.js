@@ -1,5 +1,5 @@
 // Service Worker pour Achats-Salma — Notifications Push Hors Connexion & PWA
-const CACHE_NAME = 'salma-achats-v9';
+const CACHE_NAME = 'salma-achats-v10';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',

@@ -7,7 +7,7 @@
   <meta name="description" content="Achats-Salma — Carnet d'achats à crédit simple et sérieux avec calcul immédiat en FCFA." />
   <title>Achats-Salma</title>
   
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/x-icon" href="/favicon.ico" />
   <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
@@ -87,7 +87,7 @@
     <main class="main-content">
 
       <!-- BARRE D'ACTIONS RAPIDES : INSTALLER & METTRE À JOUR -->
-      <div class="app-quick-actions-bar" id="appQuickActionsBar">
+      <div class="app-quick-actions-bar" id="appQuickActionsBar" style="display:none;">
         <button type="button" class="btn-quick-install" id="btnInstallAppDirect" onclick="installerAppDepuisAccueil()" title="Installer l'application sur votre téléphone">
           <span>📲 Installer</span>
         </button>
@@ -526,7 +526,7 @@
         <button type="button" class="pin-key-btn action-key" onclick="effacerDernierPin()">⌫</button>
       </div>
 
-      <div class="pin-quick-actions-bar" id="pinQuickActionsBar">
+      <div class="pin-quick-actions-bar" id="pinQuickActionsBar" style="display:none;">
         <button type="button" class="btn-quick-install btn-pin-install" id="btnInstallAppPin" onclick="installerAppDepuisAccueil()" title="Installer l'application sur votre téléphone">
           <span>📲 Installer</span>
         </button>
@@ -668,6 +668,6 @@
 
   </div>
 
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

@@ -2365,19 +2365,84 @@ async function declencherInstallationPwa() {
   }
 }
 
-function mettreAJourEtatBoutonInstall() {
-  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+const APP_CACHE_VERSION = 'salma-achats-v10';
+let miseAJourDisponible = false;
+
+function estPwaInstallee() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function mettreAJourVisibiliteBarresActions() {
+  const installerMasque = estPwaInstallee();
+  const majMasquee = !miseAJourDisponible;
+
   ['btnInstallAppDirect', 'btnInstallAppPin'].forEach((id) => {
     const btn = document.getElementById(id);
     if (!btn) return;
-    if (isStandalone) {
-      btn.classList.add('installed');
-      btn.innerHTML = '<span>✓ Installée</span>';
-      btn.title = 'Application déjà installée sur cet appareil';
-    } else {
-      btn.classList.remove('installed');
-      btn.innerHTML = '<span>📲 Installer</span>';
-      btn.title = 'Installer l\'application sur votre téléphone';
+    btn.style.display = installerMasque ? 'none' : 'inline-flex';
+  });
+
+  ['btnUpdateAppDirect', 'btnUpdateAppPin'].forEach((id) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.style.display = majMasquee ? 'none' : 'inline-flex';
+  });
+
+  const toutMasque = installerMasque && majMasquee;
+  ['appQuickActionsBar', 'pinQuickActionsBar'].forEach((barId) => {
+    const bar = document.getElementById(barId);
+    if (bar) {
+      bar.style.display = toutMasque ? 'none' : 'flex';
+    }
+  });
+}
+
+function mettreAJourEtatBoutonInstall() {
+  mettreAJourVisibiliteBarresActions();
+}
+
+async function verifierMiseAJourDisponible() {
+  try {
+    let nouvelleVersionDetectee = false;
+
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) {
+        if (reg.waiting) {
+          nouvelleVersionDetectee = true;
+        }
+        reg.addEventListener('updatefound', () => {
+          miseAJourDisponible = true;
+          mettreAJourVisibiliteBarresActions();
+        });
+      }
+    }
+
+    const res = await fetch('/sw.js?t=' + Date.now(), { cache: 'no-store' });
+    if (res.ok) {
+      const text = await res.text();
+      const match = text.match(/CACHE_NAME\s*=\s*['"]([^'"]+)['"]/);
+      if (match && match[1] && match[1] !== APP_CACHE_VERSION) {
+        nouvelleVersionDetectee = true;
+      }
+    }
+
+    miseAJourDisponible = nouvelleVersionDetectee;
+    mettreAJourVisibiliteBarresActions();
+  } catch (e) {}
+}
+
+if (!window._salmaUpdateCheckInit) {
+  window._salmaUpdateCheckInit = true;
+  document.addEventListener('DOMContentLoaded', () => {
+    mettreAJourVisibiliteBarresActions();
+    verifierMiseAJourDisponible();
+    setInterval(verifierMiseAJourDisponible, 60000);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      mettreAJourVisibiliteBarresActions();
+      verifierMiseAJourDisponible();
     }
   });
 }
