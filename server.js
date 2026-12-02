@@ -1315,7 +1315,11 @@ const server = http.createServer(async (req, res) => {
 
       const ext = path.extname(filePath).toLowerCase();
       const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-      res.writeHead(200, { 'Content-Type': contentType });
+      const headers = { 'Content-Type': contentType };
+      if (['.html', '.css', '.js', '.json'].includes(ext)) {
+        headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, proxy-revalidate';
+      }
+      res.writeHead(200, headers);
       fs.createReadStream(filePath).pipe(res);
     });
     return;

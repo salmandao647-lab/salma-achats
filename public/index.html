@@ -7,7 +7,7 @@
   <meta name="description" content="Achats-Salma — Carnet d'achats à crédit simple et sérieux avec calcul immédiat en FCFA." />
   <title>Achats-Salma</title>
   
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=9" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/x-icon" href="/favicon.ico" />
   <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
@@ -526,6 +526,15 @@
         <button type="button" class="pin-key-btn action-key" onclick="effacerDernierPin()">⌫</button>
       </div>
 
+      <div class="pin-quick-actions-bar" id="pinQuickActionsBar">
+        <button type="button" class="btn-quick-install btn-pin-install" id="btnInstallAppPin" onclick="installerAppDepuisAccueil()" title="Installer l'application sur votre téléphone">
+          <span>📲 Installer</span>
+        </button>
+        <button type="button" class="btn-quick-update btn-pin-update" id="btnUpdateAppPin" onclick="forcerMiseAJourApp()" title="Vérifier et appliquer la dernière mise à jour">
+          <span>🔄 Mettre à jour</span>
+        </button>
+      </div>
+
       <div class="pin-footer-help">
         <span id="pinHelperText">Code PIN par défaut : <strong>1234</strong> (Salma) • <strong>0000</strong> (Khady)</span>
       </div>
@@ -659,6 +668,6 @@
 
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

@@ -2366,18 +2366,20 @@ async function declencherInstallationPwa() {
 }
 
 function mettreAJourEtatBoutonInstall() {
-  const btn = document.getElementById('btnInstallAppDirect');
-  if (!btn) return;
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-  if (isStandalone) {
-    btn.classList.add('installed');
-    btn.innerHTML = '<span>✓ Installée</span>';
-    btn.title = 'Application déjà installée sur cet appareil';
-  } else {
-    btn.classList.remove('installed');
-    btn.innerHTML = '<span>📲 Installer</span>';
-    btn.title = 'Installer l\'application sur votre téléphone';
-  }
+  ['btnInstallAppDirect', 'btnInstallAppPin'].forEach((id) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    if (isStandalone) {
+      btn.classList.add('installed');
+      btn.innerHTML = '<span>✓ Installée</span>';
+      btn.title = 'Application déjà installée sur cet appareil';
+    } else {
+      btn.classList.remove('installed');
+      btn.innerHTML = '<span>📲 Installer</span>';
+      btn.title = 'Installer l\'application sur votre téléphone';
+    }
+  });
 }
 
 async function installerAppDepuisAccueil() {
@@ -2396,11 +2398,13 @@ async function installerAppDepuisAccueil() {
 
 async function forcerMiseAJourApp() {
   declencherRetourHaptiqueEtSonore('tap');
-  const btn = document.getElementById('btnUpdateAppDirect');
-  if (btn) {
-    btn.disabled = true;
-    btn.innerHTML = '<span>⏳ Mise à jour...</span>';
-  }
+  ['btnUpdateAppDirect', 'btnUpdateAppPin'].forEach((id) => {
+    const btn = document.getElementById(id);
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳ Mise à jour...</span>';
+    }
+  });
   showToast('🔄 Mise à jour de l\'application en cours...');
 
   try {

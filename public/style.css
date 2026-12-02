@@ -1884,4 +1884,24 @@ html, body {
   cursor: wait;
 }
 
+.pin-quick-actions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  max-width: 300px;
+  margin: 10px auto 4px auto;
+}
+
+.btn-pin-install {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  border-color: #3b82f6;
+}
+
+.btn-pin-update {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
 
