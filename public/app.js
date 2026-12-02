@@ -2303,6 +2303,7 @@ function initPwaInstallPrompt() {
     deferredPwaPrompt = null;
     localStorage.setItem('pwa_installed', 'true');
     fermerModalPwaInstall();
+    mettreAJourEtatBoutonInstall();
     showToast('✓ Application Achats-Salma installée avec succès !');
     declencherRetourHaptiqueEtSonore('solde');
     if ('Notification' in window && Notification.permission === 'default') {
@@ -2311,6 +2312,8 @@ function initPwaInstallPrompt() {
       }, 1000);
     }
   });
+
+  mettreAJourEtatBoutonInstall();
 
   // Déclenchement automatique de l'invite sur le domaine Cloudflare si non encore installée
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -2360,6 +2363,62 @@ async function declencherInstallationPwa() {
       activerNotificationsDirectement();
     }, 800);
   }
+}
+
+function mettreAJourEtatBoutonInstall() {
+  const btn = document.getElementById('btnInstallAppDirect');
+  if (!btn) return;
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (isStandalone) {
+    btn.classList.add('installed');
+    btn.innerHTML = '<span>✓ Installée</span>';
+    btn.title = 'Application déjà installée sur cet appareil';
+  } else {
+    btn.classList.remove('installed');
+    btn.innerHTML = '<span>📲 Installer</span>';
+    btn.title = 'Installer l\'application sur votre téléphone';
+  }
+}
+
+async function installerAppDepuisAccueil() {
+  declencherRetourHaptiqueEtSonore('tap');
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (isStandalone) {
+    showToast('✓ Achats-Salma est déjà installée sur votre téléphone !');
+    return;
+  }
+  if (deferredPwaPrompt) {
+    await declencherInstallationPwa();
+  } else {
+    ouvrirModalPwaInstall();
+  }
+}
+
+async function forcerMiseAJourApp() {
+  declencherRetourHaptiqueEtSonore('tap');
+  const btn = document.getElementById('btnUpdateAppDirect');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span>⏳ Mise à jour...</span>';
+  }
+  showToast('🔄 Mise à jour de l\'application en cours...');
+
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      for (const reg of regs) {
+        await reg.update().catch(() => {});
+      }
+    }
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+  } catch (e) {}
+
+  setTimeout(() => {
+    window.location.reload();
+  }, 450);
 }
 
 // -----------------------------------------------------------------

@@ -1819,3 +1819,69 @@ html, body {
   100% { transform: scale(1); opacity: 1; }
 }
 
+/* ==========================================================================
+   BARRE D'ACTIONS RAPIDES : INSTALLER & METTRE À JOUR (1ère interface)
+   ========================================================================== */
+.app-quick-actions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.btn-quick-install,
+.btn-quick-update {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  touch-manipulation: manipulation;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.btn-quick-install {
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+  color: #ffffff;
+  border: 1px solid #1e40af;
+  box-shadow: 0 2px 8px rgba(30, 58, 138, 0.22);
+}
+
+.btn-quick-install.installed {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1.5px solid #a7f3d0;
+  box-shadow: none;
+}
+
+.btn-quick-update {
+  background: #ffffff;
+  color: #0f172a;
+  border: 1.5px solid var(--border-color);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.btn-quick-install:active,
+.btn-quick-update:active {
+  transform: scale(0.97);
+}
+
+.btn-quick-update:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+

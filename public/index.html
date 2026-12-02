@@ -85,6 +85,16 @@
 
     <!-- 2. CONTENU PRINCIPAL (ZÉRO SCROLLING SUR L'ÉCRAN) -->
     <main class="main-content">
+
+      <!-- BARRE D'ACTIONS RAPIDES : INSTALLER & METTRE À JOUR -->
+      <div class="app-quick-actions-bar" id="appQuickActionsBar">
+        <button type="button" class="btn-quick-install" id="btnInstallAppDirect" onclick="installerAppDepuisAccueil()" title="Installer l'application sur votre téléphone">
+          <span>📲 Installer</span>
+        </button>
+        <button type="button" class="btn-quick-update" id="btnUpdateAppDirect" onclick="forcerMiseAJourApp()" title="Vérifier et appliquer la dernière mise à jour">
+          <span>🔄 Mettre à jour</span>
+        </button>
+      </div>
       
       <!-- CARTE DU COMPTE ACHAT CRÉDITÉ / PRÉPAYÉ EN ACCORDÉON ULTRA-COMPACT -->
       <section class="compte-achat-card" id="compteAchatCard">
